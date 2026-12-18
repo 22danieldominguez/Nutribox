@@ -1,0 +1,8 @@
+{
+  "_aviso": "Desayunos estandar del estudio de Hall et al. 2018 (PLOS Biology). Composicion no verificada: sin macros, la recomendacion se basa SOLO en la respuesta observada en el propio paciente.",
+  "platos": [
+    {"id":"CF 1","nombre":"CF 1","momento":"desayuno","_nota":"cornflakes con leche"},
+    {"id":"PB 1","nombre":"PB 1","momento":"desayuno","_nota":"pan con mantequilla de cacahuete"},
+    {"id":"Bar 1","nombre":"Bar 1","momento":"desayuno","_nota":"barrita nutritiva"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "_aviso": "VALORES PROPUESTOS dentro de la matriz PT 2.1 de NutriBox. Calcular con BEDCA/USDA y validar con un dietista-nutricionista colegiado antes de usar. ig = indice glucemico medio estimado.",
+  "platos": [
+    {"id":"C01","nombre":"Lentejas estofadas con verduras","momento":"comida","carbs_g":52,"fibra_g":14,"proteina_g":28,"ig":30},
+    {"id":"C02","nombre":"Pollo al limón con quinoa","momento":"comida","carbs_g":48,"fibra_g":10,"proteina_g":34,"ig":50},
+    {"id":"C03","nombre":"Garbanzos con espinacas","momento":"comida","carbs_g":55,"fibra_g":15,"proteina_g":26,"ig":35},
+    {"id":"C04","nombre":"Pavo guisado con judías verdes","momento":"comida","carbs_g":46,"fibra_g":11,"proteina_g":33,"ig":40},
+    {"id":"C05","nombre":"Arroz integral con verduras y atún","momento":"comida","carbs_g":62,"fibra_g":10,"proteina_g":30,"ig":55},
+    {"id":"C06","nombre":"Ternera con pisto sin sal añadida","momento":"comida","carbs_g":45,"fibra_g":10,"proteina_g":33,"ig":35},
+    {"id":"C07","nombre":"Estofado de pavo con verduras","momento":"comida","carbs_g":50,"fibra_g":11,"proteina_g":32,"ig":45},
+    {"id":"C08","nombre":"Merluza en salsa verde con espárragos y judías","momento":"comida","carbs_g":45,"fibra_g":10,"proteina_g":33,"ig":35},
+    {"id":"C09","nombre":"Albóndigas de pavo con verduras al horno","momento":"comida","carbs_g":45,"fibra_g":11,"proteina_g":32,"ig":35},
+    {"id":"C10","nombre":"Salteado de ternera con brócoli y champiñón","momento":"comida","carbs_g":45,"fibra_g":12,"proteina_g":34,"ig":30},
+    {"id":"N01","nombre":"Merluza al horno con calabacín","momento":"cena","carbs_g":32,"fibra_g":8,"proteina_g":28,"ig":40},
+    {"id":"N02","nombre":"Crema de calabaza y tortilla de espinacas","momento":"cena","carbs_g":38,"fibra_g":8,"proteina_g":22,"ig":50},
+    {"id":"N03","nombre":"Salmón a la plancha con brócoli","momento":"cena","carbs_g":30,"fibra_g":9,"proteina_g":30,"ig":35},
+    {"id":"N04","nombre":"Ensalada templada de legumbres","momento":"cena","carbs_g":42,"fibra_g":12,"proteina_g":24,"ig":35},
+    {"id":"N05","nombre":"Revuelto de setas y espárragos","momento":"cena","carbs_g":30,"fibra_g":8,"proteina_g":22,"ig":30},
+    {"id":"N06","nombre":"Dorada al horno con ensalada","momento":"cena","carbs_g":31,"fibra_g":8,"proteina_g":29,"ig":35},
+    {"id":"N07","nombre":"Gazpacho y pechuga a la plancha","momento":"cena","carbs_g":33,"fibra_g":8,"proteina_g":30,"ig":40},
+    {"id":"N08","nombre":"Tortilla de calabacín con ensalada","momento":"cena","carbs_g":30,"fibra_g":8,"proteina_g":22,"ig":30},
+    {"id":"N09","nombre":"Sardinas al horno con pimientos","momento":"cena","carbs_g":30,"fibra_g":8,"proteina_g":28,"ig":30},
+    {"id":"N10","nombre":"Pollo al ajillo con coliflor asada","momento":"cena","carbs_g":30,"fibra_g":9,"proteina_g":30,"ig":30}
+  ]
+}

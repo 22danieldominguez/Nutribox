@@ -1,0 +1,7 @@
+# Simulador CGM en contenedor
+FROM python:3.12-slim
+WORKDIR /app
+RUN pip install --no-cache-dir "requests>=2.31"
+COPY hardware/simulador_cgm.py .
+ENV PYTHONUNBUFFERED=1
+ENTRYPOINT ["python", "simulador_cgm.py"]

@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriBox | Panel glucémico en vivo</title>
+<!-- Fuentes NO bloqueantes: si no hay internet o tardan, la página y el JS arrancan igual -->
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --crema: #F5EFE0; --papel: #FBF8EF; --verde: #2E5A3C; --verde-claro: #DCE8D5;
+    --tinta: #1F2A22; --tinta-suave: #5B6A5F; --linea: #D9D1BC;
+    --rojo: #B3382C; --ambar: #C8892B;
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--crema); color: var(--tinta); font-family: var(--sans); line-height: 1.5; }
+  .contenedor { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  /* Cabecera */
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+           border-bottom: 2px solid var(--tinta); padding-bottom: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .marca { font-family: var(--serif); font-size: 2rem; font-weight: 700; color: var(--verde); letter-spacing: -0.5px; }
+  .marca span { color: var(--tinta); font-weight: 400; font-style: italic; }
+  .subtitulo { font-size: .85rem; color: var(--tinta-suave); text-transform: uppercase; letter-spacing: 1.5px; }
+  .estado-api { text-align: right; }
+  .conexion { display: inline-block; font-size: .8rem; padding: 6px 12px; border-radius: 999px; font-weight: 600;
+              background: #EFE8D2; color: var(--tinta-suave); max-width: 640px; }
+  .conexion.ok { background: var(--verde-claro); color: var(--verde); }
+  .conexion.error { background: #F3D5D0; color: var(--rojo); }
+  .diag { font-size: .72rem; color: var(--tinta-suave); margin-top: 4px; word-break: break-all; }
+
+  /* Tarjetas y formulario */
+  .tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: 4px; padding: 24px; }
+  .tarjeta h2 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; margin-bottom: 14px; }
+  .etiqueta { font-size: .72rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--tinta-suave); }
+  .formulario { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+                align-items: end; margin-bottom: 20px; padding: 18px 24px; }
+  .formulario label { display: flex; flex-direction: column; gap: 4px; font-size: .72rem; text-transform: uppercase;
+                      letter-spacing: 1.2px; color: var(--tinta-suave); }
+  .formulario input { font: inherit; font-size: .95rem; text-transform: none; letter-spacing: 0; color: var(--tinta);
+                      padding: 9px 10px; border: 1px solid var(--linea); border-radius: 3px; background: #fff; }
+  .formulario input:focus { outline: 2px solid var(--verde); outline-offset: 0; }
+  .formulario button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-radius: 3px;
+                       background: var(--verde); color: #fff; cursor: pointer; }
+  .formulario button:hover { background: #244A31; }
+  .form-msg { grid-column: 1 / -1; font-size: .85rem; min-height: 1.2em; color: var(--verde); }
+  .form-msg.error { color: var(--rojo); }
+
+  /* Rejilla */
+  .rejilla { display: grid; gap: 20px; grid-template-columns: 320px 1fr; }
+  .ancho-completo { grid-column: 1 / -1; }
+
+  /* Valor actual */
+  .valor-fila { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 4px; }
+  .valor { font-family: var(--serif); font-size: 4.6rem; font-weight: 700; line-height: 1; transition: color .3s; }
+  .unidad { color: var(--tinta-suave); font-size: .95rem; }
+  .flecha { font-size: 2.2rem; font-weight: 700; line-height: 1; }
+  .pastilla { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+              margin: 8px 0 14px; color: #fff; background: var(--tinta-suave); transition: background .3s; }
+  .meta { font-size: .82rem; color: var(--tinta-suave); display: flex; justify-content: space-between;
+          border-top: 1px solid var(--linea); padding-top: 10px; margin-top: 4px; gap: 8px; }
+
+  /* Gráfico */
+  .grafico-caja { position: relative; height: 340px; }
+  .grafico-caja canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #grafico { display: none; }
+  .nota-grafico { font-size: .75rem; color: var(--ambar); margin-top: 8px; }
+  .leyenda { display: flex; gap: 18px; flex-wrap: wrap; font-size: .78rem; color: var(--tinta-suave); margin-top: 10px; }
+  .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+  /* Alertas */
+  .alerta { border-left: 4px solid var(--ambar); background: #FBF3E3; padding: 10px 12px; margin-bottom: 8px; font-size: .88rem; }
+  .alerta.critica { border-color: var(--rojo); background: #F8E4E0; }
+  .alerta small { display: block; color: var(--tinta-suave); margin-top: 2px; }
+  .vacio { color: var(--tinta-suave); font-size: .9rem; font-style: italic; }
+
+  /* Tabla de salidas WhatsApp */
+  .tabla-caja { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--tinta-suave);
+       border-bottom: 2px solid var(--tinta); padding: 6px 10px; white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: #fff; }
+  .chip.enviado { background: var(--verde); }
+  .chip.simulado { background: var(--ambar); }
+  .chip.error, .chip.sin_telefono { background: var(--rojo); }
+
+  /* Archivo del sensor (CGM) */
+  .chip.recibido { background: var(--tinta-suave); }
+  .chip.PREGUNTADA, .chip.PENDIENTE { background: var(--ambar); }
+  .chip.RESPONDIDA { background: var(--verde); }
+  .chip.SIN_PREGUNTAR { background: var(--tinta-suave); }
+  .fila-cgm { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .sim-cgm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; font-size: .85rem; }
+  .sim-cgm input { flex: 1; min-width: 200px; }
+  #cgm-informes a { margin-right: 16px; }
+  #cgm button { font: inherit; font-weight: 600; padding: 9px 16px; border: 0; border-radius: 3px; background: var(--verde); color: #fff; cursor: pointer; }
+  #cgm button:hover { background: #244A31; }
+  #cgm input[type=text] { font: inherit; padding: 8px 10px; border: 1px solid var(--linea); border-radius: 3px; background: #fff; color: var(--tinta); }
+  #cgm-informes a { color: var(--verde); font-weight: 600; }
+
+  /* Caja de 14 comidas */
+  .caja-cab { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .caja-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .comida { border: 1px solid var(--linea); padding: 10px 12px; border-radius: 3px; background: var(--crema); font-size: .82rem; }
+  .comida b { display: block; font-family: var(--serif); font-size: .95rem; }
+  .comida .plato { margin: 4px 0 6px; min-height: 2.6em; }
+  .comida .estado { font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .comida.consumida { background: var(--verde-claro); border-color: var(--verde); }
+  .comida.consumida .estado { color: var(--verde); }
+  .comida.entregada .estado { color: var(--ambar); }
+
+  @media (max-width: 860px) { .rejilla { grid-template-columns: 1fr; } .valor { font-size: 3.6rem; }
+                              .estado-api { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <header>
+    <div>
+      <div class="subtitulo">Seguimiento glucémico continuo</div>
+      <div class="marca">Nutri<span>Box</span></div>
+    </div>
+    <div class="estado-api">
+      <div class="conexion" id="conexion" role="status">Conectando…</div>
+      <div class="diag" id="diag"></div>
+    </div>
+  </header>
+
+  <!-- Formulario de paciente (persistido en localStorage) -->
+  <form id="form-paciente" class="tarjeta formulario" novalidate autocomplete="off">
+    <label>ID de paciente
+      <input id="f-id" name="paciente_id" type="text" maxlength="64" placeholder="usr_77a9" required>
+    </label>
+    <label>Nombre
+      <input id="f-nombre" name="nombre" type="text" maxlength="80" placeholder="Nombre y apellidos" required>
+    </label>
+    <label>Teléfono móvil (con prefijo)
+      <input id="f-tel" name="telefono" type="tel" placeholder="+34 600 123 456" required>
+    </label>
+    <button type="submit">Guardar y asociar</button>
+    <p class="form-msg" id="f-msg" role="status"></p>
+  </form>
+
+  <main class="rejilla">
+    <!-- Glucosa actual -->
+    <section class="tarjeta" aria-live="polite">
+      <div class="etiqueta" id="etiqueta-paciente">Glucosa actual</div>
+      <div class="valor-fila">
+        <span class="valor" id="valor">--</span>
+        <span class="flecha" id="flecha" title="Tendencia">→</span>
+      </div>
+      <div class="unidad">mg/dL</div>
+      <span class="pastilla" id="estado">Sin datos</span>
+      <div class="meta"><span id="tendencia-txt">Tendencia: --</span><span id="bateria">Sensor: --</span></div>
+      <div class="meta" style="border:0;padding-top:0"><span id="actualizado">Última lectura: --</span></div>
+    </section>
+
+    <!-- Gráfico -->
+    <section class="tarjeta">
+      <h2>Curva glucémica (últimas 50 lecturas)</h2>
+      <div class="grafico-caja">
+        <canvas id="grafico-fallback" aria-label="Curva de glucosa en tiempo real" role="img"></canvas>
+        <canvas id="grafico" aria-hidden="true"></canvas>
+      </div>
+      <div class="nota-grafico" id="nota-grafico">Cargando Chart.js… (gráfico básico mientras tanto)</div>
+      <div class="leyenda">
+        <span><i style="background:var(--verde)"></i>Óptimo 70–140</span>
+        <span><i style="background:var(--ambar)"></i>Precaución / baja</span>
+        <span><i style="background:var(--rojo)"></i>Pico crítico &gt; 180</span>
+      </div>
+    </section>
+
+    <!-- Alertas -->
+    <section class="tarjeta">
+      <h2>Alertas activas</h2>
+      <div id="alertas"><p class="vacio">Sin alertas.</p></div>
+    </section>
+
+    <!-- Salidas WhatsApp -->
+    <section class="tarjeta">
+      <h2>Historial de salidas WhatsApp</h2>
+      <div class="tabla-caja">
+        <table>
+          <thead><tr><th>Hora</th><th>Paciente</th><th>Destino</th><th>Evento</th><th>mg/dL</th><th>Estado</th><th>Modo</th></tr></thead>
+          <tbody id="salidas"></tbody>
+        </table>
+      </div>
+      <p class="vacio" id="salidas-vacio">Aún no se ha emitido ningún mensaje.</p>
+    </section>
+
+    <!-- Archivo del sensor: picos -> pregunta por WhatsApp -> decision -->
+    <section class="tarjeta ancho-completo" id="cgm">
+      <h2>Archivo del sensor · picos y comidas</h2>
+      <form id="form-cgm" class="fila-cgm" novalidate>
+        <input id="cgm-archivo" type="file" accept=".csv,.txt">
+        <button type="submit">Analizar y preguntar por WhatsApp</button>
+        <span class="form-msg" id="cgm-msg" role="status"></span>
+      </form>
+      <p class="vacio" id="cgm-vacio">Sube el CSV exportado del sensor (usa el ID y el teléfono del formulario de arriba). Se detectan los picos y se pregunta al paciente por WhatsApp qué comió.</p>
+      <div class="tabla-caja">
+        <table id="cgm-tabla" hidden>
+          <thead><tr><th>Pico</th><th>mg/dL</th><th>Estado</th><th>Respuesta del paciente</th><th>Decisión</th></tr></thead>
+          <tbody id="cgm-cuerpo"></tbody>
+        </table>
+      </div>
+      <div class="sim-cgm" id="cgm-sim" hidden>
+        <span>Modo demo (sin Meta): responde como paciente →</span>
+        <input id="cgm-resp" type="text" maxlength="200" placeholder="1, 3 a las 14:30, otra: pizza, no comí nada">
+        <button type="button" id="cgm-enviar">Enviar respuesta</button>
+      </div>
+      <p id="cgm-informes"></p>
+    </section>
+
+    <!-- Caja semanal -->
+    <section class="tarjeta ancho-completo">
+      <div class="caja-cab">
+        <h2 style="margin:0">Caja semanal · 14 comidas</h2>
+        <span class="etiqueta" id="caja-resumen">--</span>
+      </div>
+      <div class="caja-grid" id="caja"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ========================================================================
+   Configuración
+   ======================================================================== */
+const PARAMS = new URLSearchParams(location.search);
+// Servido por el propio backend (puerto 3000) -> mismo origen; desde file:// u otro servidor -> 127.0.0.1:3000.
+// Sobrescribible con ?api=http://host:puerto
+const API = (PARAMS.get('api') || (location.port === '3000' ? location.origin : 'http://127.0.0.1:3000')).replace(/\/$/, '');
+const CLAVE_LS = 'nutribox.paciente';
+const REFRESCO_MS = 2000;
+const REFRESCO_CAJA_MS = 15000;
+const TIMEOUT_API_MS = 4000;
+const TIMEOUT_CDN_MS = 7000;
+const CDN_CHARTJS = [
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+  'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js',
+  './chart.umd.min.js'            // copia local opcional junto a dashboard.html (uso offline)
+];
+const COLOR = { verde: '#2E5A3C', ambar: '#C8892B', rojo: '#B3382C' };
+// Zonas clínicas compartidas por Chart.js y por el gráfico de respaldo: [mín, máx, color]
+const BANDAS = [
+  [0, 70, 'rgba(200,137,43,.16)'],     // baja
+  [70, 140, 'rgba(46,90,60,.12)'],     // óptimo
+  [140, 180, 'rgba(200,137,43,.11)'],  // precaución
+  [180, 1000, 'rgba(179,56,44,.14)']   // pico crítico
+];
+const Y_MIN = 40, Y_MAX = 260;
+const FLECHAS = { SUBIENDO_RAPIDO: '↑', SUBIENDO: '↗', ESTABLE: '→', BAJANDO: '↓' };
+const TEXTO_TENDENCIA = { SUBIENDO_RAPIDO: 'Subiendo rápido', SUBIENDO: 'Subiendo', ESTABLE: 'Estable', BAJANDO: 'Bajando' };
+const TEXTO_EVENTO = { CONSULTA_PICO: 'Pregunta por pico', RESPUESTA_PACIENTE: 'Respuesta del paciente', DECISION_COMIDA: 'Decisión', CONSULTA_FIN: 'Fin de consultas', CONSULTA_REINTENTO: 'Repregunta', HIPOGLUCEMIA: 'Hipoglucemia', PICO_POSTPRANDIAL_ALTO: 'Pico crítico', HIPERGLUCEMIA_LEVE: 'Hiperglucemia leve' };
+
+/* ========================================================================
+   Estado
+   ======================================================================== */
+let paciente = { paciente_id: '', nombre: '', telefono: '' };
+let ultimasLecturas = [];
+let chartJs = null;
+
+const $ = id => document.getElementById(id);
+const hora = ts => new Date(ts * 1000).toLocaleTimeString('es-ES');
+
+/* ========================================================================
+   Errores e indicador de conexión
+   ======================================================================== */
+function marcarConexion(tipo, texto) {
+  const el = $('conexion');
+  el.className = 'conexion' + (tipo ? ' ' + tipo : '');
+  el.textContent = texto;
+}
+
+function reportarErrorJs(causa) {
+  const msg = causa && causa.message ? causa.message : String(causa);
+  console.error('[NutriBox] Error de JavaScript:', causa);
+  marcarConexion('error', 'Error JS: ' + msg);
+}
+
+window.addEventListener('error', ev => reportarErrorJs(ev.error || ev.message));
+window.addEventListener('unhandledrejection', ev => reportarErrorJs(ev.reason));
+
+/* ========================================================================
+   Cliente HTTP con timeout y mensajes claros
+   ======================================================================== */
+async function api(ruta, opciones) {
+  const ctrl = new AbortController();
+  const temporizador = setTimeout(() => ctrl.abort(), TIMEOUT_API_MS);
+  try {
+    const r = await fetch(API + ruta, Object.assign({}, opciones, { signal: ctrl.signal }));
+    if (!r.ok) {
+      let detalle = '';
+      try { const j = await r.json(); detalle = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); } catch (_) { /* sin cuerpo JSON */ }
+      const e = new Error('HTTP ' + r.status + ' en ' + ruta + (detalle ? ': ' + detalle : ''));
+      e.http = true;
+      e.detalle = detalle;
+      throw e;
+    }
+    return await r.json();
+  } catch (e) {
+    if (e.http) throw e;
+    if (e.name === 'AbortError') throw new Error('Tiempo agotado (' + TIMEOUT_API_MS + ' ms) contactando con ' + API);
+    throw new Error('No se pudo contactar con ' + API + ' (¿backend apagado, puerto incorrecto o bloqueo CORS?)');
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+/* ========================================================================
+   localStorage (con try/catch: puede estar bloqueado en algunos navegadores)
+   ======================================================================== */
+function lsLeer() {
+  try { const raw = localStorage.getItem(CLAVE_LS); return raw ? JSON.parse(raw) : null; }
+  catch (e) { console.warn('[NutriBox] localStorage no disponible (lectura):', e); return null; }
+}
+function lsGuardar(obj) {
+  try { localStorage.setItem(CLAVE_LS, JSON.stringify(obj)); return true; }
+  catch (e) { console.warn('[NutriBox] localStorage no disponible (escritura):', e); return false; }
+}
+
+/* ========================================================================
+   Formulario de paciente
+   ======================================================================== */
+function normalizarTelefono(t) {
+  let limpio = (t || '').replace(/[\s\-().]/g, '');
+  if (limpio.indexOf('00') === 0) limpio = '+' + limpio.slice(2);
+  return limpio;
+}
+
+function validarPaciente(d) {
+  if (!/^[A-Za-z0-9_\-]{1,64}$/.test(d.paciente_id)) return 'ID inválido: usa letras, números, "_" o "-".';
+  if (!d.nombre || d.nombre.length > 80) return 'Introduce el nombre del paciente.';
+  if (!/^\+[1-9]\d{7,14}$/.test(d.telefono)) return 'Teléfono inválido: incluye el prefijo internacional, p. ej. +34600123456.';
+  return '';
+}
+
+function mostrarMensajeForm(texto, esError) {
+  const el = $('f-msg');
+  el.textContent = texto;
+  el.className = 'form-msg' + (esError ? ' error' : '');
+}
+
+function leerFormulario() {
+  return {
+    paciente_id: $('f-id').value.trim(),
+    nombre: $('f-nombre').value.trim(),
+    telefono: normalizarTelefono($('f-tel').value)
+  };
+}
+
+function pintarFormulario(d) {
+  $('f-id').value = d.paciente_id || '';
+  $('f-nombre').value = d.nombre || '';
+  $('f-tel').value = d.telefono || '';
+  $('etiqueta-paciente').textContent = d.nombre ? 'Glucosa actual · ' + d.nombre : 'Glucosa actual';
+}
+
+async function loginPaciente(d) {
+  try {
+    const r = await api('/api/pacientes/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(d)
+    });
+    const modo = r.whatsapp_modo === 'meta' ? 'WhatsApp real (Meta)' : 'modo simulación (DRY-RUN)';
+    mostrarMensajeForm('Paciente asociado a ' + r.paciente.telefono + ' · ' + modo + '.', false);
+    return true;
+  } catch (e) {
+    console.error('[NutriBox] Login de paciente:', e);
+    mostrarMensajeForm(e.detalle || e.message, true);
+    return false;
+  }
+}
+
+async function alGuardarPaciente(ev) {
+  ev.preventDefault();
+  const datos = leerFormulario();
+  const error = validarPaciente(datos);
+  if (error) { mostrarMensajeForm(error, true); return; }
+
+  $('f-tel').value = datos.telefono;
+  if (!lsGuardar(datos)) console.warn('[NutriBox] Los datos no se pudieron persistir en localStorage.');
+  paciente = datos;
+  pintarFormulario(datos);
+  ultimasLecturas = [];
+  pintarGrafico([]);
+  await loginPaciente(datos);
+}
+
+/* ========================================================================
+   Gráfico: Chart.js (carga segura) + respaldo en canvas propio
+   ======================================================================== */
+function colorGlucosa(v) {
+  if (v > 180) return COLOR.rojo;
+  if (v < 70 || v > 140) return COLOR.ambar;
+  return COLOR.verde;
+}
+
+// Gráfico de respaldo (canvas 2D): se usa si Chart.js no carga
+function dibujarRespaldo(lecturas) {
+  const canvas = $('grafico-fallback');
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const m = { l: 44, r: 14, t: 10, b: 26 };
+  const ancho = w - m.l - m.r, alto = h - m.t - m.b;
+  const X = i => m.l + (lecturas.length < 2 ? 0 : i * ancho / (lecturas.length - 1));
+  const Y = v => m.t + (Y_MAX - Math.min(Math.max(v, Y_MIN), Y_MAX)) * alto / (Y_MAX - Y_MIN);
+
+  for (const b of BANDAS) {
+    ctx.fillStyle = b[2];
+    ctx.fillRect(m.l, Y(b[1]), ancho, Y(b[0]) - Y(b[1]));
+  }
+
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const v of [40, 70, 100, 140, 180, 220, 260]) {
+    ctx.strokeStyle = 'rgba(0,0,0,.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(m.l, Y(v)); ctx.lineTo(m.l + ancho, Y(v)); ctx.stroke();
+    ctx.fillStyle = '#5B6A5F';
+    ctx.fillText(String(v), m.l - 6, Y(v));
+  }
+
+  if (!lecturas.length) {
+    ctx.fillStyle = '#5B6A5F';
+    ctx.textAlign = 'center';
+    ctx.font = 'italic 14px Georgia, serif';
+    ctx.fillText('Esperando telemetría…', m.l + ancho / 2, m.t + alto / 2);
+    return;
+  }
+
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (let i = 1; i < lecturas.length; i++) {
+    ctx.strokeStyle = colorGlucosa(lecturas[i].glucosa_mg_dl);
+    ctx.beginPath();
+    ctx.moveTo(X(i - 1), Y(lecturas[i - 1].glucosa_mg_dl));
+    ctx.lineTo(X(i), Y(lecturas[i].glucosa_mg_dl));
+    ctx.stroke();
+  }
+  const ult = lecturas.length - 1;
+  ctx.fillStyle = colorGlucosa(lecturas[ult].glucosa_mg_dl);
+  ctx.beginPath(); ctx.arc(X(ult), Y(lecturas[ult].glucosa_mg_dl), 5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#5B6A5F';
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillText(hora(lecturas[0].timestamp), m.l, h - m.b + 8);
+  ctx.textAlign = 'right';
+  ctx.fillText(hora(lecturas[ult].timestamp), m.l + ancho, h - m.b + 8);
+}
+
+// Plugin Chart.js: bandas de color de fondo por rango clínico
+const pluginZonas = {
+  id: 'zonas',
+  beforeDatasetsDraw(chart) {
+    const ctx = chart.ctx, area = chart.chartArea, y = chart.scales.y;
+    ctx.save();
+    for (const b of BANDAS) {
+      const arriba = y.getPixelForValue(Math.min(b[1], y.max));
+      const abajo = y.getPixelForValue(Math.max(b[0], y.min));
+      ctx.fillStyle = b[2];
+      ctx.fillRect(area.left, arriba, area.right - area.left, abajo - arriba);
+    }
+    ctx.restore();
+  }
+};
+
+function crearChartJs() {
+  const canvas = $('grafico');
+  canvas.style.display = 'block';
+  try {
+    chartJs = new window.Chart(canvas, {
+      type: 'line',
+      data: { labels: [], datasets: [{
+        label: 'Glucosa (mg/dL)',
+        data: [],
+        borderWidth: 3,
+        tension: 0.35,
+        borderColor: COLOR.verde,
+        segment: { borderColor: ctx => colorGlucosa(ctx.p1.parsed.y) },
+        pointRadius: ctx => ctx.dataIndex === ctx.dataset.data.length - 1 ? 5 : 0,
+        pointBackgroundColor: ctx => colorGlucosa(ctx.raw == null ? 0 : ctx.raw)
+      }] },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { intersect: false, mode: 'index' } },
+        scales: {
+          y: { min: Y_MIN, max: Y_MAX, title: { display: true, text: 'mg/dL' }, grid: { color: 'rgba(0,0,0,.06)' } },
+          x: { ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } }
+        }
+      },
+      plugins: [pluginZonas]
+    });
+    $('grafico-fallback').style.display = 'none';
+    $('nota-grafico').style.display = 'none';
+    pintarGrafico(ultimasLecturas);
+  } catch (e) {
+    chartJs = null;
+    canvas.style.display = 'none';
+    console.error('[NutriBox] No se pudo crear el gráfico con Chart.js; se mantiene el gráfico básico:', e);
+    $('nota-grafico').textContent = 'Gráfico básico activo: Chart.js falló al inicializarse (' + e.message + ').';
+  }
+}
+
+function pintarGrafico(lecturas) {
+  if (chartJs) {
+    chartJs.data.labels = lecturas.map(l => hora(l.timestamp));
+    chartJs.data.datasets[0].data = lecturas.map(l => l.glucosa_mg_dl);
+    chartJs.update('none');
+  } else {
+    dibujarRespaldo(lecturas);
+  }
+}
+
+// Carga de scripts NO bloqueante, con timeout y varias fuentes
+function cargarScript(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    const t = setTimeout(() => { s.remove(); reject(new Error('tiempo agotado')); }, timeoutMs);
+    s.onload = () => { clearTimeout(t); resolve(); };
+    s.onerror = () => { clearTimeout(t); s.remove(); reject(new Error('error de red o bloqueo')); };
+    s.async = true;
+    s.src = url;
+    document.head.appendChild(s);
+  });
+}
+
+async function cargarChartJs() {
+  for (const url of CDN_CHARTJS) {
+    try {
+      await cargarScript(url, TIMEOUT_CDN_MS);
+      if (window.Chart) { console.info('[NutriBox] Chart.js cargado desde', url); return true; }
+    } catch (e) {
+      console.warn('[NutriBox] Chart.js no disponible en', url, '->', e.message);
+    }
+  }
+  return false;
+}
+
+/* ========================================================================
+   Render de paneles
+   ======================================================================== */
+function pintarActual(ultima) {
+  const color = colorGlucosa(ultima.glucosa_mg_dl);
+  $('valor').textContent = Math.round(ultima.glucosa_mg_dl);
+  $('valor').style.color = color;
+  $('flecha').textContent = FLECHAS[ultima.tendencia] || '→';
+  $('flecha').style.color = color;
+  $('estado').textContent = ultima.condicion + ' · ' + ultima.estado;
+  $('estado').style.background = color;
+  $('tendencia-txt').textContent = 'Tendencia: ' + (TEXTO_TENDENCIA[ultima.tendencia] || '--');
+  $('bateria').textContent = 'Sensor: ' + ultima.bateria_sensor + '%';
+  $('actualizado').textContent = 'Última lectura: ' + hora(ultima.timestamp);
+}
+
+function pintarSinDatos(pid) {
+  $('valor').textContent = '--';
+  $('valor').style.color = '';
+  $('flecha').textContent = '→';
+  $('flecha').style.color = '';
+  $('estado').textContent = pid ? 'Esperando telemetría de ' + pid : 'Sin datos';
+  $('estado').style.background = '';
+}
+
+function pintarAlertas(alertas) {
+  const caja = $('alertas');
+  caja.replaceChildren();
+  if (!alertas.length) {
+    const p = document.createElement('p');
+    p.className = 'vacio';
+    p.textContent = 'Sin alertas.';
+    caja.appendChild(p);
+    return;
+  }
+  for (const a of alertas.slice(0, 5)) {
+    const div = document.createElement('div');
+    const critica = a.evento === 'PICO_POSTPRANDIAL_ALTO' || a.evento === 'HIPOGLUCEMIA';
+    div.className = 'alerta' + (critica ? ' critica' : '');
+    div.textContent = a.mensaje_sugerido;  // textContent: sin inyección de HTML
+    const meta = document.createElement('small');
+    meta.textContent = hora(a.timestamp) + (a.flag_ajuste_menu ? ' · Menú marcado para revisión' : '');
+    div.appendChild(meta);
+    caja.appendChild(div);
+  }
+}
+
+function celda(texto) {
+  const td = document.createElement('td');
+  td.textContent = texto;
+  return td;
+}
+
+function pintarSalidas(salidas) {
+  const cuerpo = $('salidas');
+  cuerpo.replaceChildren();
+  $('salidas-vacio').style.display = salidas.length ? 'none' : 'block';
+  for (const s of salidas.slice(0, 10)) {
+    const tr = document.createElement('tr');
+    tr.title = s.mensaje || '';
+    const estado = document.createElement('td');
+    const chip = document.createElement('span');
+    chip.className = 'chip ' + s.estado;
+    chip.textContent = s.estado.replace('_', ' ');
+    chip.title = s.detalle || '';
+    estado.appendChild(chip);
+    tr.append(
+      celda(hora(s.timestamp)),
+      celda(s.nombre ? s.nombre + ' (' + s.paciente_id + ')' : s.paciente_id),
+      celda(s.destino || '—'),
+      celda(TEXTO_EVENTO[s.evento] || s.evento),
+      celda(Math.round(s.glucosa_mg_dl)),
+      estado,
+      celda(s.modo)
+    );
+    cuerpo.appendChild(tr);
+  }
+}
+
+function pintarCaja(datos) {
+  $('caja-resumen').textContent = datos.consumidas + '/' + datos.total + ' consumidas';
+  const grid = $('caja');
+  grid.replaceChildren();
+  for (const c of datos.comidas) {
+    const el = document.createElement('div');
+    el.className = 'comida ' + c.estado;
+    const titulo = document.createElement('b');
+    titulo.textContent = c.dia + ' · ' + c.momento;
+    const plato = document.createElement('div');
+    plato.className = 'plato';
+    plato.textContent = c.plato;
+    const estado = document.createElement('div');
+    estado.className = 'estado';
+    estado.textContent = c.estado;
+    el.append(titulo, plato, estado);
+    grid.appendChild(el);
+  }
+}
+
+/* ========================================================================
+   Bucles de datos (setTimeout recursivo: sin solapamiento de peticiones)
+   ======================================================================== */
+async function cicloTelemetria() {
+  try {
+    const q = paciente.paciente_id ? '?paciente_id=' + encodeURIComponent(paciente.paciente_id) : '';
+    const hist = await api('/api/telemetria/historial' + q);
+    marcarConexion('ok', 'En vivo · ' + API);
+
+    ultimasLecturas = hist.lecturas;
+    pintarGrafico(ultimasLecturas);
+    if (hist.lecturas.length) pintarActual(hist.lecturas[hist.lecturas.length - 1]);
+    else pintarSinDatos(hist.paciente_id || paciente.paciente_id);
+
+    const res = await Promise.allSettled([api('/api/alertas' + q), api('/api/whatsapp/salidas' + q)]);
+    if (res[0].status === 'fulfilled') pintarAlertas(res[0].value.alertas);
+    else console.warn('[NutriBox] /api/alertas:', res[0].reason);
+    if (res[1].status === 'fulfilled') pintarSalidas(res[1].value.salidas);
+    else console.warn('[NutriBox] /api/whatsapp/salidas:', res[1].reason);
+  } catch (e) {
+    console.error('[NutriBox] Ciclo de telemetría:', e);
+    marcarConexion('error', 'Sin conexión: ' + e.message);
+  } finally {
+    setTimeout(cicloTelemetria, REFRESCO_MS);
+  }
+}
+
+/* ========================================================================
+   Archivo del sensor: subida, estado de las consultas y respuesta simulada
+   ======================================================================== */
+let cgmPid = null;
+const TEXTO_ESTADO_CGM = { SIN_PREGUNTAR: 'No consultado', PENDIENTE: 'En cola', PREGUNTADA: 'Esperando respuesta', RESPONDIDA: 'Respondida' };
+const TEXTO_ACCION = { CAMBIAR_PLATO: 'Cambiar plato', REVISAR_DIETISTA: 'Revisar (dietista)', DERIVAR_MEDICO: 'Derivar al médico',
+                       SIN_CAMBIO: 'Sin cambio', DATOS_INSUFICIENTES: 'Datos insuficientes' };
+
+async function subirCgm(ev) {
+  ev.preventDefault();
+  const msg = $('cgm-msg'), archivo = $('cgm-archivo').files[0], pid = $('f-id').value.trim();
+  msg.className = 'form-msg';
+  if (!archivo || !pid) { msg.textContent = 'Elige un archivo y rellena el ID de paciente.'; msg.className = 'form-msg error'; return; }
+  const fd = new FormData();
+  fd.append('archivo', archivo); fd.append('paciente_id', pid); fd.append('telefono', $('f-tel').value.trim());
+  msg.textContent = 'Analizando…';
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const r = await fetch(API + '/api/cgm/archivo', { method: 'POST', body: fd, signal: ctrl.signal });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'HTTP ' + r.status);
+    cgmPid = pid;
+    msg.textContent = j.picos + ' picos detectados; se preguntará por ' + j.consultas + '.';
+    cicloCgm(true);
+  } catch (e) {
+    msg.textContent = e.name === 'AbortError' ? 'Tiempo agotado subiendo el archivo.' : e.message;
+    msg.className = 'form-msg error';
+  } finally { clearTimeout(t); }
+}
+
+function pintarCgm(d) {
+  const cuerpo = $('cgm-cuerpo');
+  cuerpo.replaceChildren();
+  $('cgm-vacio').style.display = 'none';
+  $('cgm-tabla').hidden = false;
+  for (const q of d.consultas) {
+    const tr = document.createElement('tr');
+    const estado = document.createElement('td'), chip = document.createElement('span');
+    chip.className = 'chip ' + q.estado; chip.textContent = TEXTO_ESTADO_CGM[q.estado] || q.estado; chip.title = q.motivo || '';
+    estado.appendChild(chip);
+    const r = q.respuesta;
+    const resp = !r ? '—' : r.tipo === 'PLATO' ? r.plato : r.tipo === 'NADA' ? 'No comió nada' : r.tipo === 'OTRA' ? 'Otra: ' + r.texto : 'No entendida';
+    const dec = q.decision ? (TEXTO_ACCION[q.decision.accion] || q.decision.accion) + ' — ' + q.decision.resumen : '—';
+    const celdaDec = celda(dec); if (q.decision) celdaDec.title = q.decision.mensaje;
+    tr.append(celda(q.hora_pico.replace('T', ' ')), celda(Math.round(q.glucosa_pico)), estado, celda(resp), celdaDec);
+    cuerpo.appendChild(tr);
+  }
+  $('cgm-sim').hidden = !(d.modo_whatsapp === 'dry-run' && d.esperando);
+  const cont = $('cgm-informes');
+  if (!cont.firstChild) {
+    for (const [ext, txt] of [['pdf', 'Informe PDF para el nutricionista'], ['txt', 'Informe de texto']]) {
+      const a = document.createElement('a');
+      a.href = API + '/api/cgm/' + encodeURIComponent(d.paciente_id) + '/informe.' + ext;
+      a.target = '_blank'; a.rel = 'noopener'; a.textContent = txt; cont.appendChild(a);
+    }
+  }
+}
+
+let cgmTimer = null;
+async function cicloCgm(inmediato) {
+  clearTimeout(cgmTimer);
+  if (!cgmPid) return;
+  try { pintarCgm(await api('/api/cgm/' + encodeURIComponent(cgmPid))); }
+  catch (e) { console.warn('[NutriBox] /api/cgm:', e.message); }
+  finally { cgmTimer = setTimeout(cicloCgm, 3000); }
+}
+
+async function enviarRespuestaCgm() {
+  const caja = $('cgm-resp'), texto = caja.value.trim();
+  if (!texto || !cgmPid) return;
+  try {
+    await api('/api/cgm/' + encodeURIComponent(cgmPid) + '/respuesta',
+              { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto }) });
+    caja.value = '';
+    cicloCgm(true);
+  } catch (e) { $('cgm-msg').textContent = e.message; }
+}
+
+async function cicloCaja() {
+  try { pintarCaja(await api('/api/caja')); }
+  catch (e) { console.warn('[NutriBox] /api/caja:', e.message); }
+  finally { setTimeout(cicloCaja, REFRESCO_CAJA_MS); }
+}
+
+/* ========================================================================
+   Arranque: NADA depende de Chart.js; los datos fluyen aunque el CDN falle
+   ======================================================================== */
+async function iniciar() {
+  $('diag').textContent = 'API: ' + API + ' · origen: ' + location.protocol + '//' + (location.host || '(archivo local)');
+  console.info('[NutriBox] Arranque. API =', API, '| protocolo =', location.protocol);
+
+  const guardado = lsLeer();
+  if (guardado && typeof guardado === 'object') paciente = Object.assign(paciente, guardado);
+  else paciente.paciente_id = 'usr_77a9';  // ID por defecto del simulador CGM
+  pintarFormulario(paciente);
+  $('form-paciente').addEventListener('submit', alGuardarPaciente);
+  $('form-cgm').addEventListener('submit', subirCgm);
+  $('cgm-enviar').addEventListener('click', enviarRespuestaCgm);
+  window.addEventListener('resize', () => { if (!chartJs) dibujarRespaldo(ultimasLecturas); });
+
+  dibujarRespaldo([]);
+  cicloTelemetria();   // primera petición inmediata
+  cicloCaja();
+
+  // Re-asocia el teléfono guardado tras reiniciar el backend (no bloquea el resto)
+  if (guardado && !validarPaciente(paciente)) loginPaciente(paciente);
+
+  // Chart.js en segundo plano: al cargar, sustituye al gráfico básico
+  const ok = await cargarChartJs();
+  if (ok) crearChartJs();
+  else $('nota-grafico').textContent = 'Gráfico básico activo: no se pudo cargar Chart.js desde ningún CDN (¿sin internet?).';
+}
+
+try {
+  iniciar().catch(reportarErrorJs);
+} catch (e) {
+  reportarErrorJs(e);
+}
+})();
+</script>
+</body>
+</html>

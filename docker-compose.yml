@@ -1,0 +1,20 @@
+# Backend + dashboard:  docker compose up --build        -> http://localhost:3000
+# Con simulador:        docker compose --profile sim up --build
+services:
+  backend:
+    build: { context: ., dockerfile: Dockerfile }
+    ports: ["3000:3000"]
+    env_file:
+      - path: backend/.env      # tu .env actual; si no existe, arranca en DRY-RUN
+        required: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:3000/api/salud')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  simulador:
+    build: { context: ., dockerfile: Dockerfile.simulador }
+    profiles: ["sim"]
+    depends_on:
+      backend: { condition: service_healthy }
+    command: ["--url", "http://backend:3000/api/telemetria/glucosa", "--paciente", "usr_77a9", "--hipo", "--intervalo", "2"]

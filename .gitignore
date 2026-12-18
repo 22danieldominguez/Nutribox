@@ -1,0 +1,9 @@
+
+.env
+**/.env
+__pycache__/
+*.pyc
+*.bak
+control_cgm.txt
+analisis/resultados/
+backend/informes/

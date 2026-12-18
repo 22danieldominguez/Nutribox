@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NutriBox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Layout: short landing, then one sign-up flow in three locked steps (registro → pago → menú). Tokens from the team's original web. */
+  :root{
+    --bg:#F2F4EF; --surface:#FFFFFF; --ink:#16231D; --ink-soft:#4B564E;
+    --primary:#1F4B3F; --primary-light:#2E6B57; --on-primary:#F2F4EF;
+    --accent:#C98A2B; --alert:#AE4430; --line:#D7DAD1;
+    --good:#2E7D4F; --good-bg:#E3F1E8; --warn:#9A6A12; --warn-bg:#F7EBD3; --bad-bg:#F6E1DC;
+    --chat-in:#FFFFFF; --chat-out:#DCEFE4; --chat-bg:#E7EBE3;
+    --display:'Fraunces', Georgia, 'Times New Roman', serif;
+    --body:'IBM Plex Sans', 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#12180F; --surface:#182018; --ink:#EDEFE9; --ink-soft:#A9B2A6;
+      --primary:#7FBFA4; --primary-light:#5C9A83; --on-primary:#0D1410;
+      --accent:#E2A94C; --alert:#E2836C; --line:#2B332A;
+      --good:#8FD3A8; --good-bg:#1D3326; --warn:#E8C27A; --warn-bg:#3A2F17; --bad-bg:#3A221D;
+      --chat-in:#202A20; --chat-out:#24402F; --chat-bg:#141B13;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#12180F; --surface:#182018; --ink:#EDEFE9; --ink-soft:#A9B2A6;
+    --primary:#7FBFA4; --primary-light:#5C9A83; --on-primary:#0D1410;
+    --accent:#E2A94C; --alert:#E2836C; --line:#2B332A;
+    --good:#8FD3A8; --good-bg:#1D3326; --warn:#E8C27A; --warn-bg:#3A2F17; --bad-bg:#3A221D;
+    --chat-in:#202A20; --chat-out:#24402F; --chat-bg:#141B13;
+    color-scheme:dark;
+  }
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto;} *{transition:none!important;}}
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.55;}
+  body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:30; background:var(--bg);}
+  h1,h2,h3{font-family:var(--display); font-weight:500; margin:0; color:var(--ink); text-wrap:balance;}
+  p{margin:0;}
+  a{color:inherit;}
+  button,input{font-family:inherit; font-size:inherit;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .wrap{max-width:1080px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));}
+  section{padding-block:76px;}
+  @media(max-width:720px){section{padding-block:50px;}}
+  .eyebrow{color:var(--accent); font-size:.8rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; margin-bottom:12px;}
+  h2.section-title{font-size:clamp(1.6rem,3vw,2.1rem); max-width:26ch;}
+  .section-sub{margin-top:12px; max-width:62ch; color:var(--ink-soft);}
+
+  header{position:sticky; top:env(safe-area-inset-top,0px); z-index:20; background:color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);}
+  nav.wrap{display:flex; align-items:center; justify-content:space-between; gap:16px; padding-block:14px;}
+  .logo{font-family:var(--display); font-size:1.3rem; color:var(--primary);}
+  .navlinks{display:flex; gap:26px; font-size:.92rem;}
+  .navlinks a{text-decoration:none; color:var(--ink-soft);}
+  .navlinks a:hover{color:var(--ink);}
+  @media(max-width:720px){.navlinks{display:none;}}
+  .btn{display:inline-block; padding:12px 22px; border-radius:3px; font-size:.92rem; text-decoration:none; font-weight:500; cursor:pointer; border:1px solid transparent; transition:transform .15s ease;}
+  .btn-primary{background:var(--primary); color:var(--on-primary);}
+  .btn-primary:hover{transform:translateY(-1px);}
+  .btn-ghost{border-color:var(--line); color:var(--ink); background:transparent;}
+
+  .hero{padding-block:56px 64px;}
+  .hero h1{font-size:clamp(2.1rem,4.4vw,3.4rem); line-height:1.1; max-width:17ch;}
+  .hero p.lead{margin-top:20px; max-width:52ch; color:var(--ink-soft); font-size:1.08rem;}
+  .ctas{margin-top:28px; display:flex; gap:14px; flex-wrap:wrap;}
+
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line); border:1px solid var(--line);}
+  .stats div{background:var(--surface); padding:28px 24px;}
+  .stats .num{font-family:var(--display); font-size:2.3rem; color:var(--alert); font-variant-numeric:tabular-nums;}
+  .stats .num.g{color:var(--primary-light);}
+  .stats .lbl{margin-top:6px; color:var(--ink-soft); font-size:.92rem;}
+  @media(max-width:720px){.stats{grid-template-columns:1fr;}}
+
+  .steps{margin-top:40px; display:grid; grid-template-columns:repeat(3,1fr); gap:32px;}
+  @media(max-width:760px){.steps{grid-template-columns:1fr;}}
+  .step .n{font-family:var(--display); font-style:italic; color:var(--accent); font-size:1.5rem;}
+  .step h3{margin-top:8px; font-size:1.15rem;}
+  .step p{margin-top:8px; color:var(--ink-soft); font-size:.95rem;}
+
+  /* sign-up flow */
+  #empezar{background:var(--surface); border-block:1px solid var(--line);}
+  .stepper{margin-top:32px; display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); border-radius:6px; overflow:hidden;}
+  .stepper button{border:none; border-right:1px solid var(--line); background:var(--bg); padding:14px 16px; text-align:left; cursor:pointer; color:var(--ink-soft); display:flex; gap:10px; align-items:center;}
+  .stepper button:last-child{border-right:none;}
+  .stepper button:disabled{cursor:not-allowed;}
+  .stepper .c{flex:none; width:28px; height:28px; border-radius:50%; border:1.5px solid currentColor; display:grid; place-items:center; font-family:var(--display); font-size:.95rem;}
+  .stepper b{display:block; font-weight:600; font-size:.92rem; color:inherit;}
+  .stepper small{display:block; font-size:.76rem;}
+  .stepper button[aria-current="step"]{background:var(--primary); color:var(--on-primary);}
+  .stepper button.done{color:var(--good);}
+  .stepper button.done .c{background:var(--good); border-color:var(--good); color:var(--surface);}
+  @media(max-width:640px){.stepper small{display:none;} .stepper button{padding:12px 10px; gap:8px;}}
+
+  .pane{margin-top:28px;}
+  .pane h3{font-size:1.4rem;}
+  .pane .intro{margin-top:6px; color:var(--ink-soft); max-width:60ch;}
+  .demo-note{display:inline-block; margin-top:10px; font-size:.78rem; color:var(--warn); background:var(--warn-bg); padding:3px 9px; border-radius:3px;}
+
+  .form{margin-top:24px; display:grid; grid-template-columns:1fr 1fr; gap:18px 24px;}
+  @media(max-width:720px){.form{grid-template-columns:1fr;}}
+  .field{display:flex; flex-direction:column; gap:6px; min-width:0;}
+  .field.full{grid-column:1 / -1;}
+  .field label, .field .lbl{font-size:.86rem; font-weight:500;}
+  .field input[type=text], .field input[type=email], .field input[type=tel]{border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:4px; padding:11px 12px; width:100%;}
+  .field .hint{font-size:.78rem; color:var(--ink-soft);}
+  .radios{display:flex; gap:8px; flex-wrap:wrap;}
+  .radios label{border:1px solid var(--line); background:var(--bg); border-radius:4px; padding:10px 14px; cursor:pointer; font-weight:400; display:flex; gap:8px; align-items:center;}
+  .radios label:has(input:checked){border-color:var(--primary); box-shadow:0 0 0 1px var(--primary);}
+  .radios input{accent-color:var(--primary); margin:0;}
+  .chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:20px; padding:6px 12px; font-size:.84rem; cursor:pointer;}
+  .chip[aria-pressed="true"]{background:var(--alert); border-color:var(--alert); color:var(--surface);}
+  .upload{border:1.5px dashed var(--line); border-radius:6px; padding:18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:var(--bg); position:relative;}
+  .upload.ok{border-style:solid; border-color:var(--good); background:var(--good-bg);}
+  .upload .file{flex:1; min-width:180px; font-size:.9rem; overflow-wrap:anywhere;}
+  .upload input[type=file]{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;}
+  .check{display:flex; gap:10px; align-items:flex-start; font-size:.88rem; color:var(--ink-soft); font-weight:400 !important;}
+  .check input{margin-top:4px; accent-color:var(--primary);}
+  .actions{margin-top:26px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;}
+  .actions .msg{font-size:.88rem; color:var(--alert);}
+
+  .cycle{margin-top:22px; display:inline-flex; border:1px solid var(--line); border-radius:30px; padding:4px; background:var(--bg);}
+  .cycle button{border:none; background:transparent; padding:8px 18px; border-radius:24px; font-size:.9rem; color:var(--ink-soft); cursor:pointer;}
+  .cycle button[aria-pressed="true"]{background:var(--primary); color:var(--on-primary);}
+  .plans{margin-top:20px; display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  @media(max-width:820px){.plans{grid-template-columns:1fr;}}
+  .plan{display:flex; flex-direction:column; text-align:left; border:1px solid var(--line); border-radius:6px; padding:22px; background:var(--bg); color:var(--ink); cursor:pointer; position:relative;}
+  .plan[aria-checked="true"]{border-color:var(--primary); box-shadow:0 0 0 1px var(--primary); background:color-mix(in srgb, var(--primary) 6%, var(--surface));}
+  .plan .tagr{position:absolute; top:-11px; left:20px; background:var(--accent); color:var(--surface); font-size:.72rem; padding:3px 9px; border-radius:12px;}
+  .plan .name{font-family:var(--display); font-size:1.2rem;}
+  .plan .amt{margin-top:10px; font-family:var(--display); font-size:2rem; font-variant-numeric:tabular-nums;}
+  .plan .amt small{font-family:var(--body); font-size:.82rem; color:var(--ink-soft);}
+  .plan .sub{font-size:.8rem; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
+  .plan ul{list-style:none; margin:14px 0 0; padding:0; font-size:.88rem; color:var(--ink-soft);}
+  .plan li{padding:6px 0; border-top:1px solid var(--line);}
+  .summary{margin-top:22px; border:1px solid var(--line); border-radius:6px; padding:18px 20px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center; background:var(--bg);}
+  .summary .tot{font-family:var(--display); font-size:1.5rem; font-variant-numeric:tabular-nums;}
+  .summary .who{font-size:.88rem; color:var(--ink-soft);}
+
+  .welcome{margin-top:16px; background:var(--good-bg); color:var(--good); border-radius:6px; padding:12px 16px; font-size:.92rem;}
+  .board-head{margin-top:20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;}
+  .days{display:flex; gap:4px; flex-wrap:wrap;}
+  .days button{border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:4px; padding:8px 12px; font-size:.86rem; cursor:pointer; min-width:48px;}
+  .days button[aria-selected="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink);}
+  .counter{font-size:.9rem; color:var(--ink-soft);}
+  .counter b{color:var(--ink);}
+  .meals{margin-top:18px; display:grid; grid-template-columns:1fr 1fr; gap:22px;}
+  @media(max-width:720px){.meals{grid-template-columns:1fr;}}
+  .meal-col h4{margin:0 0 10px; font-family:var(--display); font-weight:500; font-size:1.15rem; display:flex; justify-content:space-between; align-items:baseline;}
+  .meal-col h4 small{font-family:var(--body); font-size:.78rem; color:var(--ink-soft); font-weight:400;}
+  .opts{display:flex; flex-direction:column; gap:8px;}
+  .opt{display:block; width:100%; text-align:left; border:1px solid var(--line); background:var(--bg); border-radius:6px; padding:12px 14px; cursor:pointer; color:var(--ink);}
+  .opt:hover:not(:disabled){border-color:var(--primary-light);}
+  .opt[aria-checked="true"]{border-color:var(--primary); box-shadow:0 0 0 1px var(--primary); background:color-mix(in srgb, var(--primary) 7%, var(--surface));}
+  .opt:disabled{cursor:not-allowed; opacity:.55; background:transparent;}
+  .opt .top{display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+  .opt .name{font-weight:500; font-size:.95rem;}
+  .opt .radio{flex:none; width:16px; height:16px; border-radius:50%; border:1.5px solid var(--ink-soft); margin-top:3px;}
+  .opt[aria-checked="true"] .radio{border:5px solid var(--primary);}
+  .opt .meta{margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; font-size:.76rem;}
+  .tag{border-radius:3px; padding:2px 7px; background:color-mix(in srgb, var(--ink) 7%, transparent); color:var(--ink-soft);}
+  .tag.al{background:var(--warn-bg); color:var(--warn);}
+  .tag.x{background:var(--bad-bg); color:var(--alert); font-weight:500;}
+  .opt .postre{display:block; margin-top:6px; font-size:.8rem; color:var(--ink-soft);}
+  .board-foot{margin-top:16px; font-size:.82rem; color:var(--ink-soft);}
+  .done-box{margin-top:22px; border-radius:6px; padding:18px 20px; background:var(--primary); color:var(--on-primary);}
+  .done-box h4{margin:0; font-family:var(--display); font-weight:500; font-size:1.2rem; color:var(--on-primary);}
+  .done-box p{margin-top:6px; font-size:.92rem; color:color-mix(in srgb, var(--on-primary) 85%, transparent);}
+
+  .track{display:grid; grid-template-columns:1fr 360px; gap:52px; align-items:center;}
+  @media(max-width:860px){.track{grid-template-columns:1fr;}}
+  .track ul{margin:20px 0 0; padding-left:18px; color:var(--ink-soft); display:flex; flex-direction:column; gap:10px; max-width:56ch;}
+  .phone{background:var(--chat-bg); border:1px solid var(--line); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:8px; max-width:100%;}
+  .phone .bar{font-size:.8rem; color:var(--ink-soft); padding:0 4px 8px; border-bottom:1px solid var(--line); margin-bottom:4px;}
+  .msg-b{max-width:85%; padding:8px 12px; border-radius:10px; font-size:.88rem; line-height:1.45; background:var(--chat-in); color:var(--ink);}
+  .msg-b.me{align-self:flex-end; background:var(--chat-out);}
+
+  table.compare{width:100%; border-collapse:collapse; margin-top:36px; font-size:.94rem; min-width:600px;}
+  .tablewrap{overflow-x:auto;}
+  table.compare th, table.compare td{padding:14px 16px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top;}
+  table.compare th{font-family:var(--display); font-weight:500; font-size:1.02rem; color:var(--ink-soft);}
+  table.compare th.hi{color:var(--primary);}
+  table.compare td.hi{background:color-mix(in srgb, var(--primary) 7%, transparent); font-weight:500;}
+  table.compare td.dim{color:var(--ink-soft);}
+
+  .final-cta{text-align:center;}
+  .final-cta h2{max-width:none;}
+  .final-cta .ctas{justify-content:center;}
+  footer{border-top:1px solid var(--line); padding-block:40px;}
+  footer .wrap{display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; font-size:.85rem; color:var(--ink-soft);}
+
+  /* Demo en directo: archivo del sensor -> picos -> WhatsApp -> decision */
+  .demo-grid{margin-top:32px; display:grid; grid-template-columns:1fr 380px; gap:40px; align-items:start;}
+  @media(max-width:900px){.demo-grid{grid-template-columns:1fr;}}
+  .demo-steps{margin:18px 0 0; padding-left:20px; color:var(--ink-soft); display:flex; flex-direction:column; gap:6px; font-size:.94rem;}
+  .demo-left .upload{margin-top:22px;}
+  .demo-left .actions .msg{flex-basis:100%;}
+  .demo-left .actions .msg.ok{color:var(--good);}
+  .demo-phone{position:sticky; top:84px;}
+  @media(max-width:900px){.demo-phone{position:static;}}
+  .demo-phone .bar{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .modo{font-size:.7rem; padding:2px 8px; border-radius:10px; background:var(--warn-bg); color:var(--warn); white-space:nowrap;}
+  .modo.real{background:var(--good-bg); color:var(--good);}
+  .chat{height:400px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:4px;}
+  .chat .msg-b{white-space:pre-wrap; overflow-wrap:anywhere;}
+  .chat .msg-b.dec{border-left:3px solid var(--primary-light);}
+  .msg-b time{display:block; margin-top:4px; font-size:.7rem; color:var(--ink-soft); text-align:right;}
+  .chat .vacio{margin:auto; text-align:center; color:var(--ink-soft); font-size:.86rem; padding:0 16px;}
+  .quick{display:flex; flex-wrap:wrap; gap:6px; max-height:132px; overflow-y:auto;}
+  .quick .chip{font-size:.78rem; padding:5px 10px; text-align:left;}
+  .reply{display:flex; gap:8px;}
+  .reply input{flex:1; min-width:0; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:18px; padding:9px 14px;}
+  .reply button{border:0; background:var(--primary); color:var(--on-primary); border-radius:18px; padding:9px 16px; cursor:pointer;}
+  .reply button:disabled, .reply input:disabled{opacity:.5; cursor:not-allowed;}
+  .peaks-wrap{margin-top:26px; overflow-x:auto;}
+  table.peaks{width:100%; border-collapse:collapse; font-size:.86rem; min-width:520px;}
+  table.peaks th, table.peaks td{padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top;}
+  table.peaks th{font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); font-weight:600;}
+  .pill{display:inline-block; padding:2px 9px; border-radius:10px; font-size:.74rem; font-weight:500; background:color-mix(in srgb, var(--ink) 8%, transparent); color:var(--ink-soft); white-space:nowrap;}
+  .pill.cola{background:var(--warn-bg); color:var(--warn);}
+  .pill.ok{background:var(--good-bg); color:var(--good);}
+  .pill.rojo{background:var(--bad-bg); color:var(--alert);}
+  .peaks-links{margin-top:14px; font-size:.9rem;}
+  .peaks-links a{margin-right:18px; color:var(--primary); font-weight:500;}
+</style>
+
+
+</head>
+<body>
+<header>
+  <nav class="wrap">
+    <div class="logo">NutriBox</div>
+    <div class="navlinks">
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#seguimiento">Seguimiento</a>
+      <a href="#demo-whatsapp">Demo</a>
+      <a href="#comparativa">Comparativa</a>
+    </div>
+    <a href="#empezar" class="btn btn-primary">Registrarme</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Nutrición clínica a domicilio</div>
+    <h1>Sigue tu tratamiento sin tener que pensar en la comida cada día</h1>
+    <p class="lead">Te registras, subes tu informe médico y eliges cada semana tus 14 comidas de una carta de platos ya adaptados a tu diabetes o hipertensión y a tus alergias.</p>
+    <div class="ctas">
+      <a href="#empezar" class="btn btn-primary">Empezar registro</a>
+      <a href="#como-funciona" class="btn btn-ghost">Cómo funciona</a>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0;">
+  <div class="wrap">
+    <div class="stats">
+      <div><div class="num">60–70%</div><div class="lbl">abandona la dieta prescrita antes de 3 meses</div></div>
+      <div><div class="num g">5M</div><div class="lbl">personas con diabetes en España</div></div>
+      <div><div class="num g">12M</div><div class="lbl">personas con hipertensión en España</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="como-funciona" style="padding-top:20px;">
+  <div class="wrap">
+    <div class="eyebrow">Cómo funciona</div>
+    <h2 class="section-title">Tres pasos y tu comida de la semana está resuelta</h2>
+    <div class="steps">
+      <div class="step"><div class="n">Uno</div><h3>Regístrate y sube tu informe</h3><p>Tus datos, tu diagnóstico, tus alergias y el informe o pauta de tu médico.</p></div>
+      <div class="step"><div class="n">Dos</div><h3>Elige plan y paga</h3><p>Mensual sin permanencia o anual con descuento. Al pagar, tu cuenta queda activa.</p></div>
+      <div class="step"><div class="n">Tres</div><h3>Elige tu comida semanal</h3><p>Cada semana hay una carta de 12 platos. Cada día eliges 1 de 4 opciones para la comida y 1 de 4 para la cena, ya filtradas para ti.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="empezar">
+  <div class="wrap">
+    <div class="eyebrow">Empezar</div>
+    <h2 class="section-title">Tu alta en NutriBox</h2>
+    <p class="section-sub">Prototipo del proyecto: los datos no se envían a ningún sitio.</p>
+
+    <div class="stepper" aria-label="Pasos del alta">
+      <button id="st-1" data-step="1"><span class="c">1</span><span><b>Registro</b><small>Datos e informe</small></span></button>
+      <button id="st-2" data-step="2"><span class="c">2</span><span><b>Pago</b><small>Plan y activación</small></span></button>
+      <button id="st-3" data-step="3"><span class="c">3</span><span><b>Tu menú</b><small>Comida semanal</small></span></button>
+    </div>
+
+    <div class="pane" id="pane-1">
+      <h3>Regístrate</h3>
+      <p class="intro">Con tu diagnóstico y tus alergias decidimos qué platos puedes tomar. El informe lo revisa un dietista-nutricionista colegiado.</p>
+      <span class="demo-note">Formulario rellenado con datos de ejemplo</span>
+      <form id="regForm" class="form" novalidate>
+        <div class="field"><label for="f-name">Nombre y apellidos</label><input type="text" id="f-name" value="Carmen Ruiz López" autocomplete="name"></div>
+        <div class="field"><label for="f-email">Email</label><input type="email" id="f-email" value="carmen.ejemplo@correo.es" autocomplete="email"></div>
+        <div class="field"><label for="f-tel">Móvil (WhatsApp)</label><input type="tel" id="f-tel" value="612 345 678" autocomplete="tel"><span class="hint">Por aquí te llegan los recordatorios y el seguimiento.</span></div>
+        <div class="field"><label for="f-cp">Código postal de entrega</label><input type="text" id="f-cp" value="29010" inputmode="numeric" maxlength="5"><span class="hint">Piloto solo en Málaga capital (29001–29018).</span></div>
+        <div class="field full"><span class="lbl" id="cond-lbl">Diagnóstico</span>
+          <div class="radios" role="radiogroup" aria-labelledby="cond-lbl">
+            <label><input type="radio" name="cond" id="c-dm2" value="Diabetes tipo 2" checked>Diabetes tipo 2</label>
+            <label><input type="radio" name="cond" id="c-hta" value="Hipertensión">Hipertensión</label>
+            <label><input type="radio" name="cond" id="c-both" value="Diabetes e hipertensión">Las dos</label>
+          </div>
+        </div>
+        <div class="field full"><span class="lbl" id="al-lbl">Alergias e intolerancias</span>
+          <div class="chips" role="group" aria-labelledby="al-lbl" id="allergenChips"></div>
+          <span class="hint">Los 14 alérgenos de declaración obligatoria en la UE. Los platos que los lleven no te aparecerán.</span>
+        </div>
+        <div class="field full"><span class="lbl">Informe médico o pauta nutricional</span>
+          <div class="upload" id="uploadBox">
+            <div class="file" id="fileName">Ningún archivo. PDF o foto del informe.</div>
+            <label for="f-file" class="btn btn-ghost">Subir archivo</label>
+            <input type="file" id="f-file" accept=".pdf,image/*">
+            <button type="button" class="btn btn-ghost" id="sampleFile">Usar informe de ejemplo</button>
+          </div>
+        </div>
+        <div class="field full">
+          <label class="check" for="f-rgpd"><input type="checkbox" id="f-rgpd">Acepto que NutriBox trate mis datos de salud para preparar mi menú y hacer el seguimiento, según el RGPD.</label>
+        </div>
+      </form>
+      <div class="actions"><button class="btn btn-primary" id="toPay">Continuar al pago</button><span class="msg" id="regMsg" role="alert"></span></div>
+    </div>
+
+    <div class="pane" id="pane-2" hidden>
+      <h3>Elige tu plan</h3>
+      <p class="intro">Precio por persona y semana, IVA incluido. 14 comidas con postre en cada caja.</p>
+      <div class="cycle" role="group" aria-label="Ciclo de pago">
+        <button id="cy-m" aria-pressed="true">Mensual</button>
+        <button id="cy-a" aria-pressed="false">Anual, ahorra 15 %</button>
+      </div>
+      <div class="plans" role="radiogroup" aria-label="Planes" id="plans"></div>
+      <div class="summary">
+        <div><div class="who" id="sumWho"></div><div class="tot" id="sumTot"></div></div>
+        <button class="btn btn-primary" id="payBtn">Pagar y activar mi cuenta</button>
+      </div>
+      <span class="demo-note">En la web real aquí se abre la pasarela de pago. En el prototipo el pago es simulado.</span>
+      <div class="actions"><button class="btn btn-ghost" id="backReg">Volver al registro</button></div>
+    </div>
+
+    <div class="pane" id="pane-3" hidden>
+      <h3>Tu comida de la semana</h3>
+      <p class="intro">La carta de esta semana tiene 12 platos: 7 de comida y 5 de cena. Cada día te ofrecemos 4 para la comida y 4 para la cena. Puedes repetir un plato hasta 3 veces.</p>
+      <div class="welcome" id="welcome"></div>
+      <div class="board-head">
+        <div class="days" role="tablist" aria-label="Día de la semana" id="dayTabs"></div>
+        <div class="counter" id="counter"></div>
+      </div>
+      <div class="meals">
+        <div class="meal-col"><h4>Comida <small id="cnt-comida"></small></h4><div class="opts" role="radiogroup" aria-label="Opciones de comida" id="opts-comida"></div></div>
+        <div class="meal-col"><h4>Cena <small id="cnt-cena"></small></h4><div class="opts" role="radiogroup" aria-label="Opciones de cena" id="opts-cena"></div></div>
+      </div>
+      <p class="board-foot">La carta cambia cada semana en un ciclo de 4 semanas. Todos los platos llevan como máximo 500 mg de sodio y 0 g de azúcar añadido, y los ha validado un dietista-nutricionista colegiado.</p>
+      <div class="actions"><button class="btn btn-primary" id="confirmMenu">Confirmar mi menú</button></div>
+      <div class="done-box" id="doneBox" hidden>
+        <h4>Menú confirmado</h4>
+        <p id="doneText"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="seguimiento">
+  <div class="wrap track">
+    <div>
+      <div class="eyebrow">Seguimiento</div>
+      <h2 class="section-title">Una vez dentro, no estás solo con la dieta</h2>
+      <ul>
+        <li>Te recordamos por WhatsApp que elijas tu menú antes del jueves.</li>
+        <li>Te mides la glucosa 2 horas después de comer, 2 o 3 veces por semana, y nos la mandas. Con eso te proponemos primero los platos que mejor te sientan.</li>
+        <li>Subes el archivo de tu sensor de glucosa. Si detectamos un pico, te preguntamos por WhatsApp qué comiste y te proponemos otro plato.</li>
+        <li>Si llega una analítica nueva o te desvías de la pauta, tu nutricionista revisa el plan.</li>
+      </ul>
+    </div>
+    <div class="phone" aria-label="Ejemplo de conversación por WhatsApp">
+      <div class="bar">NutriBox · WhatsApp</div>
+      <div class="msg-b">Hola, Carmen. ¿Qué glucosa tenías 2 horas después del salmón con quinoa?</div>
+      <div class="msg-b me">132</div>
+      <div class="msg-b">Anotado. Te lo pondremos entre tus primeras opciones.</div>
+    </div>
+  </div>
+</section>
+
+
+<section id="demo-whatsapp" style="padding-top:0;">
+  <div class="wrap">
+    <div class="eyebrow">Demo en directo</div>
+    <h2 class="section-title">Del archivo de tu sensor al plato que mejor te sienta</h2>
+    <p class="section-sub">El archivo del sensor solo trae horas y glucosa, no lo que comiste. Por eso detectamos los picos, te preguntamos por WhatsApp y decidimos con tu respuesta.</p>
+    <div class="demo-grid">
+      <div class="demo-left">
+        <ol class="demo-steps">
+          <li>Subes el archivo exportado de tu sensor (Libre, Dexcom o CSV genérico).</li>
+          <li>Detectamos los picos por encima de 180 mg/dL.</li>
+          <li>Te preguntamos por WhatsApp qué comiste antes de cada uno.</li>
+          <li>Según tu respuesta: cambiamos el plato, lo revisa el dietista o te derivamos al médico.</li>
+        </ol>
+        <div class="upload" id="cgmBox">
+          <div class="file" id="cgmFile">Ningún archivo. CSV del sensor.</div>
+          <input type="file" id="cgm-file" accept=".csv,.txt">
+          <button type="button" class="btn btn-ghost" id="cgmPick">Elegir archivo</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="cgmSend">Analizar mi archivo</button>
+          <button type="button" class="btn btn-ghost" id="cgmDemo">Usar archivo de ejemplo</button>
+          <button type="button" class="btn btn-ghost" id="cgmAuto">Reproducir demo sola</button>
+          <span class="msg" id="cgmMsg" role="status"></span>
+        </div>
+        <div class="peaks-wrap" id="peaksWrap" hidden>
+          <table class="peaks">
+            <thead><tr><th>Pico</th><th>mg/dL</th><th>Estado</th><th>Respuesta</th><th>Decisión</th></tr></thead>
+            <tbody id="peaksBody"></tbody>
+          </table>
+        </div>
+        <p class="peaks-links" id="peaksLinks" hidden></p>
+      </div>
+      <div class="phone demo-phone" aria-label="Conversación de WhatsApp">
+        <div class="bar"><span>NutriBox · WhatsApp</span><span class="modo" id="modoWa">sin conexión</span></div>
+        <div class="chat" id="chat" aria-live="polite"><div class="vacio">Sube un archivo y las preguntas aparecerán aquí.</div></div>
+        <div class="quick" id="quick"></div>
+        <form class="reply" id="replyForm" autocomplete="off">
+          <input type="text" id="replyTxt" maxlength="200" placeholder="Escribe tu respuesta" aria-label="Tu respuesta" disabled>
+          <button type="submit" id="replyBtn" disabled>Enviar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="comparativa" style="padding-top:0;">
+  <div class="wrap">
+    <div class="eyebrow">Comparativa</div>
+    <h2 class="section-title">Frente a lo que ya existe</h2>
+    <div class="tablewrap">
+      <table class="compare">
+        <tr><th>&nbsp;</th><th>Meal-kit genérico</th><th>Nutricionista privado</th><th class="hi">NutriBox</th></tr>
+        <tr><td>Ajuste a tu pauta médica</td><td class="dim">No filtra por patología</td><td>Marca la pauta, no la comida</td><td class="hi">Comida ajustada a tu informe</td></tr>
+        <tr><td>Alergias</td><td>Filtro básico</td><td>En la pauta</td><td class="hi">Platos bloqueados desde el registro</td></tr>
+        <tr><td>Seguimiento</td><td class="dim">Ninguno</td><td class="dim">Cada 2–3 meses</td><td class="hi">Cada semana por WhatsApp</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta" style="padding-top:0;">
+  <div class="wrap">
+    <h2 class="section-title">NutriBox no vende comida. Vende continuidad en el tratamiento.</h2>
+    <div class="ctas"><a href="#empezar" class="btn btn-primary">Empezar registro</a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 NutriBox · Proyecto universitario</div>
+    <div>Comida y seguimiento nutricional para quien vive con una enfermedad crónica</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const ALLERGENS = ['Gluten','Crustáceos','Huevo','Pescado','Cacahuetes','Soja','Leche','Frutos de cáscara','Apio','Mostaza','Sésamo','Sulfitos','Altramuces','Moluscos'];
+  const DAYS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const FRUTA = ['Naranja','Manzana','Pera','Mandarina','Kiwi','Granada','Naranja'];
+  // Carta de la semana: 7 platos de comida y 5 de cena. Cada día se ofrecen 4 de cada.
+  const CARTA = {
+    comida:[['Lentejas estofadas con verduras','Legumbre',[]],['Pollo al horno con arroz integral y brócoli','Ave',[]],['Salmón al horno con quinoa y judías verdes','Pescado',['Pescado']],['Garbanzos guisados con espinacas y pimiento','Legumbre',[]],['Pasta integral con boloñesa de pavo','Ave',['Gluten','Apio']],['Ternera magra con patata y pimientos','Carne roja',[]],['Merluza en salsa verde con patata','Pescado',['Pescado']]],
+    cena:[['Merluza al horno con calabacín y patata','Pescado',['Pescado']],['Tortilla de espinacas con ensalada','Huevo',['Huevo']],['Pavo a la plancha con champiñones','Ave',[]],['Dorada con pisto y cuscús integral','Pescado',['Pescado','Gluten']],['Crema de calabacín y pollo a la plancha','Ave',[]]],
+  };
+  const OFFER = { comida: d => [0,2,4,5].map(k => (d+k) % 7), cena: d => [0,1,2,3,4].filter(i => i !== d % 5) };
+  const MAX_REP = 3;
+  const PLANS = [
+    {id:'esencial', name:'Esencial', weekly:78, features:['14 comidas ajustadas a tu pauta','Recordatorios por WhatsApp']},
+    {id:'recomendado', name:'Recomendado', weekly:85, reco:true, features:['Todo lo de Esencial','Platos ordenados según tu glucosa','Nutricionista si te desvías']},
+    {id:'plus', name:'Plus', weekly:93, features:['Todo lo de Recomendado','Nutricionista dedicado','Ajuste de menú cada semana']},
+  ];
+
+  const S = { step:1, maxStep:1, allergies:new Set(), file:'', cycle:'mensual', plan:'recomendado', day:0, choice:{} };
+  const fmt = n => n.toLocaleString('es-ES');
+
+  function goStep(n){
+    S.step = n;
+    [1,2,3].forEach(i => {
+      $('pane-'+i).hidden = i !== n;
+      const b = $('st-'+i);
+      b.disabled = i > S.maxStep;
+      b.classList.toggle('done', i < S.maxStep && i !== n);
+      if(i === n) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');
+    });
+    if(n === 2) renderPlans();
+    if(n === 3) renderMenu();
+  }
+  document.querySelector('.stepper').addEventListener('click', e => { const b = e.target.closest('button'); if(b && !b.disabled) goStep(+b.dataset.step); });
+
+  // step 1
+  $('allergenChips').innerHTML = ALLERGENS.map((a,i) => `<button type="button" class="chip" id="al-${i}" data-a="${a}" aria-pressed="false">${a}</button>`).join('');
+  $('allergenChips').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    const a = b.dataset.a; S.allergies.has(a) ? S.allergies.delete(a) : S.allergies.add(a);
+    b.setAttribute('aria-pressed', String(S.allergies.has(a)));
+  });
+  function setFile(name){ S.file = name; $('fileName').textContent = name ? 'Informe subido: ' + name : 'Ningún archivo. PDF o foto del informe.'; $('uploadBox').classList.toggle('ok', !!name); }
+  $('f-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; setFile(f ? f.name : ''); });
+  $('sampleFile').addEventListener('click', () => setFile('informe_endocrino_ejemplo.pdf'));
+  $('regForm').addEventListener('submit', e => e.preventDefault());
+  $('toPay').addEventListener('click', () => {
+    const missing = [];
+    if(!$('f-name').value.trim()) missing.push('tu nombre');
+    if(!/^\S+@\S+\.\S+$/.test($('f-email').value.trim())) missing.push('un email válido');
+    if($('f-tel').value.replace(/\D/g,'').length < 9) missing.push('un móvil de 9 cifras');
+    if(!/^290(0[1-9]|1[0-8])$/.test($('f-cp').value.trim())) missing.push('un código postal de Málaga capital');
+    if(!S.file) missing.push('tu informe médico');
+    if(!$('f-rgpd').checked) missing.push('aceptar el tratamiento de datos de salud');
+    if(missing.length){ $('regMsg').textContent = 'Falta: ' + missing.join(', ') + '.'; return; }
+    $('regMsg').textContent = '';
+    S.maxStep = Math.max(S.maxStep, 2); goStep(2);
+    $('empezar').scrollIntoView({block:'start'});
+  });
+
+  // step 2
+  const weekly = p => S.cycle === 'anual' ? Math.round(p.weekly * 0.85) : p.weekly;
+  function renderPlans(){
+    $('cy-m').setAttribute('aria-pressed', String(S.cycle==='mensual'));
+    $('cy-a').setAttribute('aria-pressed', String(S.cycle==='anual'));
+    $('plans').innerHTML = PLANS.map(p => {
+      const w = weekly(p);
+      const sub = S.cycle === 'anual'
+        ? `${fmt(w*52)} € al año · ahorras ${fmt((p.weekly - w)*52)} €`
+        : `≈ ${fmt(Math.round(w*52/12))} € al mes · sin permanencia`;
+      return `<button class="plan" role="radio" id="plan-${p.id}" data-id="${p.id}" aria-checked="${S.plan===p.id}">
+        ${p.reco?'<span class="tagr">Más elegido</span>':''}
+        <span class="name">${p.name}</span>
+        <span class="amt">${w} € <small>/semana</small></span>
+        <span class="sub">${sub}</span>
+        <ul>${p.features.map(f => `<li>${f}</li>`).join('')}</ul>
+      </button>`;
+    }).join('');
+    const p = PLANS.find(x => x.id === S.plan), w = weekly(p);
+    $('sumWho').textContent = `${$('f-name').value.trim()} · plan ${p.name} ${S.cycle}`;
+    $('sumTot').textContent = S.cycle === 'anual' ? `${fmt(w*52)} € hoy, por un año` : `${fmt(Math.round(w*52/12))} € al mes`;
+  }
+  $('plans').addEventListener('click', e => { const b = e.target.closest('.plan'); if(!b) return; S.plan = b.dataset.id; renderPlans(); $('plan-'+S.plan).focus(); });
+  $('cy-m').addEventListener('click', () => { S.cycle='mensual'; renderPlans(); });
+  $('cy-a').addEventListener('click', () => { S.cycle='anual'; renderPlans(); });
+  $('backReg').addEventListener('click', () => goStep(1));
+  $('payBtn').addEventListener('click', () => { S.maxStep = 3; goStep(3); $('empezar').scrollIntoView({block:'start'}); });
+
+  // step 3
+  const blocked = d => d[2].filter(a => S.allergies.has(a));
+  const key = (d,m) => d + '-' + m;
+  function tally(m, except){
+    const t = {}; for(let d=0; d<7; d++){ const k = key(d,m); if(k === except) continue; const c = S.choice[k]; if(c !== undefined) t[c] = (t[c]||0) + 1; } return t;
+  }
+  function ensureChoices(){
+    for(const m of ['comida','cena']){
+      const t = {};
+      for(let d=0; d<7; d++){
+        const k = key(d,m), cur = S.choice[k], offer = OFFER[m](d);
+        const ok = i => offer.includes(i) && !blocked(CARTA[m][i]).length && (t[i]||0) < MAX_REP;
+        let pick = (cur !== undefined && ok(cur)) ? cur : offer.find(ok);
+        S.choice[k] = pick;
+        if(pick !== undefined) t[pick] = (t[pick]||0) + 1;
+      }
+    }
+  }
+  const postre = (d,m) => m === 'comida' ? FRUTA[d] + ' de temporada' : (S.allergies.has('Leche') ? 'Compota de manzana sin azúcar' : 'Yogur natural sin azúcar');
+  function renderMenu(){
+    ensureChoices();
+    const name = $('f-name').value.trim().split(' ')[0];
+    const cond = document.querySelector('input[name=cond]:checked').value.toLowerCase();
+    const al = S.allergies.size ? 'sin ' + [...S.allergies].join(', ').toLowerCase() : 'sin alergias marcadas';
+    $('welcome').textContent = `Cuenta activa${name ? ', ' + name : ''}. Tus platos están filtrados para ${cond}, ${al}.`;
+    $('dayTabs').innerHTML = DAYS.map((d,i) => `<button role="tab" id="day-${i}" data-d="${i}" aria-selected="${i===S.day}">${d}</button>`).join('');
+    ['comida','cena'].forEach(renderMeal);
+    renderCounter();
+  }
+  function renderMeal(m){
+    const k = key(S.day,m), ch = S.choice[k], t = tally(m, k);
+    const opts = OFFER[m](S.day).map(i => { const d = CARTA[m][i]; return {i, d, bad:blocked(d), full:(t[i]||0) >= MAX_REP}; });
+    $('cnt-'+m).textContent = `${opts.filter(o => !o.bad.length && !o.full).length} de 4 disponibles`;
+    $('opts-'+m).innerHTML = opts.map(o => {
+      const [name, prot, als] = o.d, dis = o.bad.length > 0 || o.full;
+      const tags = [`<span class="tag">${prot}</span>`];
+      if(o.bad.length) tags.push(`<span class="tag x">Contiene ${o.bad.join(', ').toLowerCase()}</span>`);
+      else if(o.full) tags.push(`<span class="tag x">Ya lo tienes ${MAX_REP} veces esta semana</span>`);
+      else als.filter(a => a !== prot).forEach(a => tags.push(`<span class="tag al">${a}</span>`));
+      return `<button class="opt" role="radio" id="opt-${m}-${S.day}-${o.i}" data-i="${o.i}" aria-checked="${!dis && ch===o.i}" ${dis?'disabled':''}>
+        <span class="top"><span class="name">${name}</span><span class="radio" aria-hidden="true"></span></span>
+        <span class="meta">${tags.join('')}</span>
+        <span class="postre">Postre: ${postre(S.day,m)}</span>
+      </button>`;
+    }).join('');
+  }
+  function count(){ let n=0; for(let d=0; d<7; d++) for(const m of ['comida','cena']) if(S.choice[key(d,m)] !== undefined) n++; return n; }
+  function renderCounter(){ $('counter').innerHTML = `Tu caja: <b>${count()} de 14</b> platos`; }
+  $('dayTabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.day = +b.dataset.d; renderMenu(); $('day-'+S.day).focus(); });
+  ['comida','cena'].forEach(m => $('opts-'+m).addEventListener('click', e => {
+    const b = e.target.closest('button.opt'); if(!b || b.disabled) return;
+    S.choice[key(S.day,m)] = +b.dataset.i; renderMeal(m); renderCounter(); $('doneBox').hidden = true;
+  }));
+  $('confirmMenu').addEventListener('click', () => {
+    const p = PLANS.find(x => x.id === S.plan), n = count();
+    const extra = n < 14 ? ` Hay ${14-n} comidas sin ninguna opción compatible con tus alergias: tu nutricionista te escribirá para adaptarlas.` : '';
+    $('doneText').textContent = `Tus ${n} platos llegarán el lunes, refrigerados y etiquetados con tu nombre. Te avisaremos por WhatsApp al ${$('f-tel').value.trim()}. Plan ${p.name} ${S.cycle}.${extra}`;
+    $('doneBox').hidden = false;
+  });
+
+  goStep(1);
+})();
+</script>
+
+
+<script>
+/* Demo en directo: habla con el backend NutriBox (docker compose up -d --build backend). */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const P = new URLSearchParams(location.search);
+  const API = (P.get('api') || (location.port === '3000' ? location.origin : 'http://127.0.0.1:3000')).replace(/\/$/, '');
+  const ESTADO = { SIN_PREGUNTAR:['No consultado',''], PENDIENTE:['En cola','cola'], PREGUNTADA:['Esperando respuesta','cola'], RESPONDIDA:['Respondida','ok'] };
+  const ACCION = { CAMBIAR_PLATO:['Cambiar plato','ok'], REVISAR_DIETISTA:['Revisa el dietista','cola'], DERIVAR_MEDICO:['Derivar al médico','rojo'],
+                   SIN_CAMBIO:['Sin cambio','ok'], DATOS_INSUFICIENTES:['Datos insuficientes',''] };
+  let pid = null, timer = null, auto = false, autoN = 0, autoBusy = false, firmaChat = '', datos = null, archivo = null;
+
+  const slug = t => t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
+  const idPaciente = () => 'web_' + (slug(($('f-name') && $('f-name').value) || '') || 'demo');
+  function telefono(){
+    const raw = (($('f-tel') && $('f-tel').value) || '').trim();
+    let d = raw.replace(/\D/g,'');
+    if (raw.startsWith('+')) return '+' + d;
+    if (d.startsWith('00')) return '+' + d.slice(2);
+    return d.length === 9 ? '+34' + d : '';
+  }
+  function aviso(t, ok){ const m = $('cgmMsg'); m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); }
+  const hhmm = ts => new Date(ts * 1000).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'});
+  const fechaPico = iso => { const [f, h] = iso.split('T'); const [y, m, d] = f.split('-'); return d + '/' + m + ' ' + h; };
+
+  async function llamar(ruta, opciones, ms){
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
+    try {
+      const r = await fetch(API + ruta, Object.assign({}, opciones, { signal: c.signal }));
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'HTTP ' + r.status);
+      return j;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('Tiempo agotado contactando con ' + API);
+      if (e instanceof TypeError) throw new Error('No encuentro el backend en ' + API + '. Arráncalo con: docker compose up -d --build backend');
+      throw e;
+    } finally { clearTimeout(t); }
+  }
+
+  // ---- subida -----------------------------------------------------------
+  $('cgmPick').addEventListener('click', () => $('cgm-file').click());
+  $('cgm-file').addEventListener('change', e => {
+    archivo = (e.target.files && e.target.files[0]) || null;
+    $('cgmFile').textContent = archivo ? 'Archivo: ' + archivo.name : 'Ningún archivo. CSV del sensor.';
+    $('cgmBox').classList.toggle('ok', !!archivo);
+  });
+
+  async function empezar(modo){
+    pid = idPaciente(); firmaChat = ''; autoN = 0;
+    aviso('Analizando…');
+    try {
+      let r;
+      if (modo === 'demo') {
+        r = await llamar('/api/cgm/demo', { method:'POST', headers:{'Content-Type':'application/json'},
+                         body: JSON.stringify({ paciente_id: pid, telefono: telefono(), consultas: 3 }) }, 60000);
+      } else {
+        const fd = new FormData();
+        fd.append('archivo', archivo); fd.append('paciente_id', pid); fd.append('telefono', telefono());
+        r = await llamar('/api/cgm/archivo', { method:'POST', body: fd }, 60000);
+      }
+      aviso(r.picos + ' picos detectados. Te preguntamos por ' + r.consultas + ' de ellos.', true);
+      clearInterval(timer); timer = setInterval(ciclo, 1500); ciclo();
+    } catch (e) { auto = false; pid = null; aviso(e.message); }
+  }
+  $('cgmSend').addEventListener('click', () => { if (!archivo) { aviso('Elige primero un archivo del sensor.'); return; } auto = false; empezar('archivo'); });
+  $('cgmDemo').addEventListener('click', () => { auto = false; empezar('demo'); });
+  $('cgmAuto').addEventListener('click', () => { auto = true; empezar('demo'); });
+
+  // ---- conversación -----------------------------------------------------
+  async function ciclo(){
+    if (!pid) return;
+    try { datos = await llamar('/api/cgm/' + encodeURIComponent(pid)); } catch (e) { return; }
+    pintarChat(datos); pintarPicos(datos); pintarRespuestas(datos); autoResponder(datos);
+  }
+
+  function pintarChat(d){
+    const modo = $('modoWa');
+    modo.textContent = d.modo_whatsapp === 'meta' ? 'WhatsApp real' : 'Simulación · no se envía a Meta';
+    modo.className = 'modo' + (d.modo_whatsapp === 'meta' ? ' real' : '');
+    const firma = d.chat.length + '|' + d.esperando;
+    if (firma === firmaChat) return;
+    firmaChat = firma;
+    const caja = $('chat'); caja.replaceChildren();
+    for (const m of d.chat) {
+      const b = document.createElement('div');
+      b.className = 'msg-b' + (m.dir === 'in' ? ' me' : '') + (m.evento === 'DECISION_COMIDA' ? ' dec' : '');
+      b.textContent = m.texto;
+      const t = document.createElement('time'); t.textContent = hhmm(m.ts); b.appendChild(t);
+      caja.appendChild(b);
+    }
+    caja.scrollTop = caja.scrollHeight;
+  }
+
+  function pintarRespuestas(d){
+    const q = d.consultas.find(x => x.estado === 'PREGUNTADA');
+    $('replyTxt').disabled = $('replyBtn').disabled = !q;
+    const rap = $('quick'); rap.replaceChildren();
+    if (!q) return;
+    const n = q.opciones.length;
+    const boton = (texto, valor, prefijo) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = texto;
+      b.addEventListener('click', () => prefijo ? ($('replyTxt').value = valor, $('replyTxt').focus()) : enviar(valor));
+      rap.appendChild(b);
+    };
+    q.opciones.forEach(o => boton(o.n + '. ' + o.nombre, String(o.n)));
+    boton((n + 1) + '. Otra comida…', (n + 1) + ': ', true);
+    boton((n + 2) + '. No comí nada', String(n + 2));
+  }
+
+  async function enviar(texto){
+    texto = (texto || '').trim();
+    if (!texto || !pid) return;
+    try { await llamar('/api/cgm/' + encodeURIComponent(pid) + '/respuesta', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ texto }) }); }
+    catch (e) { aviso(e.message); }
+    $('replyTxt').value = ''; ciclo();
+  }
+  $('replyForm').addEventListener('submit', e => { e.preventDefault(); enviar($('replyTxt').value); });
+
+  // ---- tabla de picos para el nutricionista -----------------------------
+  function pintarPicos(d){
+    $('peaksWrap').hidden = false;
+    const cuerpo = $('peaksBody'); cuerpo.replaceChildren();
+    for (const q of d.consultas) {
+      const tr = document.createElement('tr');
+      const celda = (t, cls) => { const td = document.createElement('td'); if (cls) { const s = document.createElement('span'); s.className = 'pill ' + cls[1]; s.textContent = cls[0]; td.appendChild(s); } else td.textContent = t; return td; };
+      const r = q.respuesta;
+      const resp = !r ? '—' : r.tipo === 'PLATO' ? r.plato : r.tipo === 'NADA' ? 'No comió nada' : r.tipo === 'OTRA' ? 'Otra: ' + r.texto : 'No entendida';
+      const dec = q.decision;
+      const tdDec = dec ? celda('', ACCION[dec.accion] || [dec.accion, '']) : celda('—');
+      if (dec) { tdDec.title = dec.resumen; const sm = document.createElement('div'); sm.style.cssText = 'font-size:.78rem;color:var(--ink-soft);margin-top:4px'; sm.textContent = dec.resumen; tdDec.appendChild(sm); }
+      tr.append(celda(fechaPico(q.hora_pico)), celda(Math.round(q.glucosa_pico)), celda('', ESTADO[q.estado] || [q.estado, '']), celda(resp), tdDec);
+      cuerpo.appendChild(tr);
+    }
+    const l = $('peaksLinks');
+    if (l.hidden) {
+      l.hidden = false; l.replaceChildren();
+      for (const [ext, txt] of [['pdf','Informe PDF para el nutricionista'], ['txt','Informe de texto']]) {
+        const a = document.createElement('a'); a.href = API + '/api/cgm/' + encodeURIComponent(d.paciente_id) + '/informe.' + ext;
+        a.target = '_blank'; a.rel = 'noopener'; a.textContent = txt; l.appendChild(a);
+      }
+    }
+  }
+
+  // ---- demo automática: contesta sola, con una pausa para que se lea ----
+  function autoResponder(d){
+    if (!auto || autoBusy) return;
+    const q = d.consultas.find(x => x.estado === 'PREGUNTADA');
+    if (!q) { if (!d.consultas.some(x => x.estado === 'PENDIENTE')) auto = false; return; }
+    autoBusy = true;
+    const n = q.opciones.length;
+    let resp;
+    if (!n) resp = '1: tostadas con mermelada';
+    else { const mayor = q.opciones.reduce((a, b) => ((b.carbs_g || 0) > (a.carbs_g || 0) ? b : a)); resp = String(mayor.n); }
+    autoN++;
+    setTimeout(() => { $('replyTxt').value = resp; }, 1800);
+    setTimeout(async () => { await enviar(resp); autoBusy = false; }, 3200);
+  }
+})();
+</script>
+</body>
+</html>
