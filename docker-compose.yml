@@ -1,14 +1,33 @@
-# Backend + dashboard:  docker compose up --build        -> http://localhost:3000
+# Todo junto:           docker compose up --build        -> http://localhost:3000  (los enlaces de sesión salen en el log de "pasarela")
+# Con avisos a la app:  $env:CLAVE_INTERNA="una-clave-larga"; docker compose up --build   (sin clave, el servicio de análisis no avisa a la app)
 # Con simulador:        docker compose --profile sim up --build
 services:
-  backend:
-    build: { context: ., dockerfile: Dockerfile }
+  pasarela:                      # único puerto público: app de Dani + proxy al análisis
+    build: { context: ., dockerfile: servidor/Dockerfile }
     ports: ["3000:3000"]
+    environment:
+      ANALISIS_URL: http://backend:8000
+      CLAVE_INTERNA: ${CLAVE_INTERNA:-}
+    volumes: ["nutribox-datos:/app/servidor/datos"]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  backend:                       # análisis de picos, WhatsApp y alertas (interno: no se publica)
+    build: { context: ., dockerfile: Dockerfile }
+    expose: ["8000"]
+    environment:
+      PORT: "8000"
+      NOTIFICAR_URL: ${NOTIFICAR_URL:-http://pasarela:3000}
+      NOTIFICAR_CLAVE: ${CLAVE_INTERNA:-}
     env_file:
       - path: backend/.env      # tu .env actual; si no existe, arranca en DRY-RUN
         required: false
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:3000/api/salud')"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/salud')"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -17,4 +36,6 @@ services:
     profiles: ["sim"]
     depends_on:
       backend: { condition: service_healthy }
-    command: ["--url", "http://backend:3000/api/telemetria/glucosa", "--paciente", "usr_77a9", "--hipo", "--intervalo", "2"]
+    command: ["--url", "http://backend:8000/api/telemetria/glucosa", "--paciente", "usr_77a9", "--hipo", "--intervalo", "2"]
+volumes:
+  nutribox-datos:

@@ -7,3 +7,6 @@ __pycache__/
 control_cgm.txt
 analisis/resultados/
 backend/informes/
+servidor/datos/*.db
+servidor/datos/*.db-*
+servidor/node_modules

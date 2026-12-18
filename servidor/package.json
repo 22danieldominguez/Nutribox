@@ -1,0 +1,9 @@
+{
+  "name": "nutribox-pasarela",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pasarela NutriBox: contrato /api de la app + proxy al servicio de análisis",
+  "main": "servidor.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node servidor.js", "test": "node --test --no-warnings \"test/*.test.js\"" }
+}

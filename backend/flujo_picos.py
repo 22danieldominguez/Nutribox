@@ -18,12 +18,15 @@ Estado en memoria (MVP, igual que el resto del backend). Variables de entorno:
     WHATSAPP_APP_SECRET    (opcional) valida la firma X-Hub-Signature-256 de los avisos de Meta
     CONSULTAS_MAX (6)      maximo de picos por los que se pregunta en cada archivo
     CONSULTAS_MAX_DIAS (3) solo se pregunta por picos de los ultimos N dias del archivo
+    NOTIFICAR_URL / NOTIFICAR_CLAVE  pasarela (servidor/) a la que avisar de cada decision; paciente_id debe acabar en el
+                           numero de persona de la app (p. ej. 'persona-1'). Sin NOTIFICAR_URL no se avisa a nadie.
     ANALISIS_DIR           carpeta del modulo analisis/ (por defecto ../analisis o ./analisis)
     INFORMES_DIR           donde se guardan los PDF (por defecto backend/informes)
 """
 import copy
 import hashlib
 import hmac
+import json
 import logging
 import os
 import re
@@ -32,6 +35,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+import urllib.request
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -304,6 +308,39 @@ def _guardar(q: dict, d: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Aviso a la pasarela: la decision aparece en el chat y en los avisos de la app de coordinacion
+# --------------------------------------------------------------------------- #
+NOTIFICAR_URL = os.getenv("NOTIFICAR_URL", "")
+NOTIFICAR_CLAVE = os.getenv("NOTIFICAR_CLAVE", "")
+
+
+def _persona_de(paciente_id: str) -> Optional[int]:
+    """'persona-1' -> 1. Si el id no acaba en numero no se avisa (el caso sigue funcionando igual)."""
+    m = re.search(r"(\d+)$", paciente_id or "")
+    return int(m.group(1)) if m else None
+
+
+def _notificar(caso: dict, q: dict) -> None:
+    """POST a la pasarela en un hilo aparte: un fallo de red nunca debe romper la respuesta al paciente."""
+    persona = _persona_de(caso["paciente_id"])
+    if not NOTIFICAR_URL or persona is None or not q.get("decision"):
+        return
+    d = q["decision"]
+    texto = "Pico de %.0f mg/dL: %s" % (q["pico"]["glucosa_pico"], d.get("resumen") or d.get("accion", ""))
+    cuerpo = json.dumps({"persona": persona, "texto": texto[:300], "aviso": "Pico de glucosa"}).encode("utf-8")
+
+    def enviar() -> None:
+        try:
+            peticion = urllib.request.Request(NOTIFICAR_URL.rstrip("/") + "/interno/evento", data=cuerpo, method="POST",
+                                              headers={"Content-Type": "application/json", "X-Interno": NOTIFICAR_CLAVE})
+            urllib.request.urlopen(peticion, timeout=3).close()
+        except Exception as e:  # noqa: BLE001 - solo se registra
+            log.warning("No se pudo avisar a la pasarela: %s", e)
+
+    threading.Thread(target=enviar, daemon=True).start()
+
+
+# --------------------------------------------------------------------------- #
 # Envio de mensajes (usa el cliente WhatsApp de app.py)
 # --------------------------------------------------------------------------- #
 def crear_router(whatsapp, telefono_de: Callable[[str], str], registrar_salida: Callable[[dict], None],
@@ -399,6 +436,7 @@ def crear_router(whatsapp, telefono_de: Callable[[str], str], registrar_salida: 
             _enviar(caso, aviso, "CONSULTA_REINTENTO", True)
             return {"estado": "no_entendido"}
         _enviar(caso, mensaje, "DECISION_COMIDA", True, valor=q["pico"]["glucosa_pico"])
+        _notificar(caso, q)
         preguntar_siguiente(pid)
         return {"estado": "respondida", "consulta": q["id"], "decision": _ser(q["decision"])}
 
