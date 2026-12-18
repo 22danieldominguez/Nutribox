@@ -37,7 +37,7 @@ Efecto colateral conocido: los enlaces directos al PDF (`?token=`) ya no funcion
 
 ## 5. LÍMITES CONOCIDOS (no los presentes como hallazgos)
 1. El servidor Node original de Dani y su `Pruebas.txt` (52 comprobaciones) no están en el repo; `servidor/` reimplementa el contrato descrito en la memoria sin haberlo comparado.
-2. Docker no se ha ejecutado (solo `docker compose config`). Verificado a mano: FastAPI + pasarela con puertos locales; 14 pruebas Node y 31 Python.
+2. Verificado el 2026-12-18 con Docker Desktop (Windows): imágenes construidas, ambos contenedores sanos, `servidor/prueba_integracion.py --docker --reinicia` con 22 comprobaciones OK, estado idéntico tras `docker compose restart` y tras `down` + `up` (volumen). Además 14 pruebas Node y 31 Python. Sin probar: webhook real de Meta (en Docker el backend no carga credenciales) y carga/concurrencia.
 3. Pacientes sintéticos con calibración propia; no es evidencia clínica. Umbrales marcados `[PROP]` (`criterios.py`, `triaje.py`) sin fuente verificada.
 4. Minutos de revisión por nivel (3/10/20) y mezcla de planes (30/50/20) son suposiciones sin medir.
 5. Precio y alcance del "Menú 7 servicios" de Bracamonte sin verificar; con 14 platos/semana el modelo implica 4,93 EUR/plato (el modelo antiguo usaba 6).
@@ -59,6 +59,8 @@ Efecto colateral conocido: los enlaces directos al PDF (`?token=`) ya no funcion
 ## 7. Ejecutar
 ```
 node --test servidor/test/*.test.js                    # Node >= 22.13, sin dependencias (14 pruebas)
+# con la pasarela y el análisis arrancados (Docker: CLAVE_INTERNA definida):
+python servidor/prueba_integracion.py --docker --reinicia      # o --staff TOKEN --phone TOKEN sin Docker; en Windows: py -3
 cd analisis && pip install -r requirements.txt && python -m unittest discover -s tests     # 31 pruebas
 cd analisis && python banco_pruebas.py --n 400 --semilla 7
 # integración manual (dos terminales; paciente_id debe ser persona-0..persona-4)
