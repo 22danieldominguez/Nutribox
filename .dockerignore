@@ -2,3 +2,5 @@
 **/.env
 analisis/resultados
 backend/informes
+servidor/node_modules
+servidor/datos

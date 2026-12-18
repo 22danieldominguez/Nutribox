@@ -11,7 +11,7 @@ COPY backend/ backend/
 COPY analisis/ analisis/
 COPY ["web html/", "web html/"]
 
-ENV PORT=3000 PYTHONUNBUFFERED=1
-EXPOSE 3000
+ENV PORT=8000 PYTHONUNBUFFERED=1
+EXPOSE 8000
 WORKDIR /app/backend
 CMD ["python", "app.py"]
